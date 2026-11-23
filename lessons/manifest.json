@@ -63,45 +63,56 @@
  {
   "id": "04-pandas-1",
   "week": "Week 4",
-  "title": "Pandas I — Tables, Selection and Cleaning",
-  "blurb": "Series and DataFrames, loc and iloc, masks, index alignment, missing data, text columns and hierarchical indexing. Follows the first half of Chapter 3 of the textbook.",
+  "title": "Pandas I — Series, DataFrames, Selection and Cleaning",
+  "blurb": "Series and DataFrames, basic functions, descriptive statistics, iteration, sorting, loc and iloc, covariance, correlation and ranking, text columns and missing data. Follows sections 1–13 of the Pandas lecture slides.",
   "file": "04-pandas-1.md",
   "packages": [
    "numpy",
    "pandas"
   ],
   "data": [
+   "data.csv",
+   "students1.csv",
    "students.csv"
   ],
   "exercises": [
    "p1",
    "p2",
    "p3",
-   "p4"
+   "p4",
+   "p5",
+   "p6",
+   "p7"
   ],
   "notes": true
  },
  {
   "id": "05-pandas-2",
   "week": "Week 5",
-  "title": "Pandas II — Combining, Grouping, Pivoting and Time Series",
-  "blurb": "concat and merge, split-apply-combine with groupby, pivot tables, dates and resampling, query, and the Project Stage 1 structure. Follows the second half of Chapter 3 of the textbook.",
+  "title": "Pandas II — GroupBy, Merge, Concat, Dates, Categories, Plots and IO",
+  "blurb": "Split-apply-combine with groupby, filtering, merge and concat, dates and Timedelta, categorical data, plotting, reading and writing files, pivot tables, and the Project Stage 1 EDA. Follows sections 14–23 of the Pandas lecture slides.",
   "file": "05-pandas-2.md",
   "packages": [
    "numpy",
-   "pandas"
+   "pandas",
+   "matplotlib"
   ],
   "data": [
-   "students.csv",
+   "students1.csv",
    "enrollments.csv",
    "courses.json",
-   "sales_2025.csv"
+   "sales_2025.csv",
+   "students.csv"
   ],
   "exercises": [
    "q1",
    "q2",
    "q3",
-   "q4"
+   "q4",
+   "q5",
+   "q6",
+   "q7",
+   "q8"
   ],
   "notes": true
  },

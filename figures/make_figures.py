@@ -400,6 +400,85 @@ def pivot_figure():
     (OUT / "pivot.svg").write_text("".join(p), encoding="utf-8")
 
 
+# --------------------------------------------------------------------------- figures for the slide-based Pandas lessons
+def loc_iloc_figure():
+    W, H = 720, 330
+    p = [svg_open(W, H, "loc uses labels, iloc uses positions",
+                  "The same five-row table drawn twice. df.loc[0:2, ['Name', 'Age']] selects the rows labelled 0, 1 "
+                  "and 2, three rows, because a label slice includes its end. df.iloc[0:2, 0:2] selects positions 0 "
+                  "and 1 only, two rows and the first two columns.")]
+    rows = [["0", "Rama", "CIS", "21"], ["1", "Amjad", "SE", "19"], ["2", "Rahaf", "SE", "22"],
+            ["3", "Bashar", "CIS", "23"], ["4", "Raghad", "CIS", "20"]]
+    widths = [40, 76, 60, 50]
+    rh = 28
+
+    def panel(x, title, sub, chosen_rows, chosen_cols):
+        st = {(None, 0): "green"}
+        for r in chosen_rows:
+            for c in chosen_cols:
+                st[(r, c)] = "res"
+        out = [text(x + sum(widths) / 2, 30, title, size=13, fill=NAVY, family=MONO, weight="600"),
+               text(x + sum(widths) / 2, 48, sub, size=12, fill=MUTED),
+               table(x, 70, ["", "Name", "Major", "Age"], rows, widths, rh=rh, styles=st)]
+        return "".join(out)
+
+    p.append(panel(40, "df.loc[0:2, ['Name', 'Age']]", "labels 0 to 2, end INCLUDED → 3 rows", [0, 1, 2], [1, 3]))
+    p.append(panel(400, "df.iloc[0:2, 0:2]", "positions 0 and 1, end EXCLUDED → 2 rows", [0, 1], [1, 2]))
+    p.append(text(40 + 20, 70 + 6 * rh + 22, "index labels", size=11.5, fill=GREEN_LINE))
+    p.append(text(400 + 20, 70 + 6 * rh + 22, "not counted", size=11.5, fill=GREEN_LINE))
+    p.append(text(400 + 20, 70 + 6 * rh + 38, "by iloc", size=11.5, fill=GREEN_LINE))
+    p.append(text(W / 2, H - 34, "loc reads the labels in the index and the column names; iloc counts positions "
+                  "from 0, like a list.", size=12.5, fill=INK))
+    p.append(text(W / 2, H - 14, "Here the labels happen to be 0, 1, 2, … , so the only visible difference is the "
+                  "end of the slice.", size=12.5, fill=NAVY))
+    p.append("</svg>")
+    (OUT / "loc-iloc.svg").write_text("".join(p), encoding="utf-8")
+
+
+def concat_figure():
+    W, H = 720, 330
+    p = [svg_open(W, H, "pd.concat along axis 0 and axis 1",
+                  "Two small tables with the columns Id and Name. With axis 0 the second table goes under the first "
+                  "and the index labels 0, 1 repeat unless ignore_index is used. With axis 1 the tables are placed "
+                  "side by side and matched on the index.")]
+    rh = 26
+    w = [30, 40, 66]
+    left = [["0", "1", "Rama"], ["1", "2", "Amjad"]]
+    right = [["0", "3", "Rahaf"], ["1", "4", "Bashar"]]
+    p.append(text(30 + 68, 28, "left", size=13, fill=NAVY, weight="600", family=MONO))
+    p.append(table(30, 40, ["", "Id", "Name"], left, w, rh=rh, styles={(None, 0): "head", (None, 1): "real",
+                                                                       (None, 2): "real"}))
+    p.append(text(30 + 68, 148, "right", size=13, fill=GREEN_LINE, weight="600", family=MONO))
+    p.append(table(30, 160, ["", "Id", "Name"], right, w, rh=rh, styles={(None, 0): "head", (None, 1): "green",
+                                                                         (None, 2): "green"}))
+    # axis=0
+    x = 250
+    p.append(text(x + 68, 28, "pd.concat([left, right])", size=13, fill=NAVY, weight="600", family=MONO))
+    st = {(None, 0): "head"}
+    for r in (0, 1):
+        st[(r, 1)] = st[(r, 2)] = "real"
+    for r in (2, 3):
+        st[(r, 1)] = st[(r, 2)] = "green"
+    p.append(table(x, 40, ["", "Id", "Name"], left + right, w, rh=rh, styles=st))
+    p.append(text(x + 68, 40 + 5 * rh + 20, "axis=0: rows stacked", size=12, fill=INK))
+    p.append(text(x + 68, 40 + 5 * rh + 38, "index 0, 1, 0, 1 repeats;", size=12, fill=RES_LINE))
+    p.append(text(x + 68, 40 + 5 * rh + 56, "ignore_index=True gives 0 to 3", size=12, fill=RES_LINE))
+    # axis=1
+    x = 470
+    w2 = [30, 34, 60, 34, 60]
+    both = [l + r[1:] for l, r in zip(left, right)]
+    st2 = {(None, 0): "head", (None, 1): "real", (None, 2): "real", (None, 3): "green", (None, 4): "green"}
+    p.append(text(x + 109, 28, "pd.concat([left, right], axis=1)", size=13, fill=NAVY, weight="600", family=MONO))
+    p.append(table(x, 40, ["", "Id", "Name", "Id", "Name"], both, w2, rh=rh, styles=st2))
+    p.append(text(x + 109, 40 + 3 * rh + 20, "axis=1: columns side by side,", size=12, fill=INK))
+    p.append(text(x + 109, 40 + 3 * rh + 38, "rows matched by index label", size=12, fill=INK))
+    p.append(text(x + 109, 40 + 3 * rh + 56, "(a label on one side only → NaN)", size=12, fill=MUTED))
+    p.append(text(W / 2, H - 14, "concat stacks tables; merge (next section) matches rows by the values in a key "
+                  "column.", size=12.5, fill=NAVY))
+    p.append("</svg>")
+    (OUT / "concat.svg").write_text("".join(p), encoding="utf-8")
+
+
 if __name__ == "__main__":
     broadcasting()
     split_apply_combine()
@@ -409,4 +488,6 @@ if __name__ == "__main__":
     alignment_figure()
     merge_figure()
     pivot_figure()
+    loc_iloc_figure()
+    concat_figure()
     print("wrote", ", ".join(sorted(f.name for f in OUT.glob("*.svg"))))

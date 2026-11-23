@@ -251,38 +251,80 @@ def ranking(names, totals):
 "04-pandas-1/p1": """
 import pandas as pd
 
-def top_in_major(df, major, minimum):
-    return df.loc[(df["major"] == major) & (df["gpa"] >= minimum), ["name", "gpa"]]
+def add_total(marks):
+    out = marks.copy()
+    out["Total"] = out["Midterm"] + out["Final"]
+    del out["Quiz"]
+    return out
 """,
 
 "04-pandas-1/p2": """
 import pandas as pd
 
-def total_points(a, b):
-    return a.add(b, fill_value=0)
+def student_means(marks):
+    return marks.mean(axis=1)
 """,
 
 "04-pandas-1/p3": """
 import pandas as pd
 
-def clean_gpa(df):
-    out = df.copy()
-    out["gpa"] = pd.to_numeric(out["gpa"], errors="coerce")
-    out["gpa"] = out["gpa"].fillna(out["gpa"].median())
-    return out
+def sort_students(df):
+    return df.sort_values(by=["GPA", "Age"], ascending=[False, True])
 """,
 
 "04-pandas-1/p4": """
 import pandas as pd
 
-def tidy(df):
+def top_in_major(df, major, minimum):
+    return df.loc[(df["Major"] == major) & (df["GPA"] >= minimum), ["Name", "GPA"]]
+""",
+
+"04-pandas-1/p5": """
+import pandas as pd
+
+def add_rank(df):
     out = df.copy()
-    out["major"] = out["major"].str.strip()
-    out["city"] = out["city"].str.title()
+    out["GPA_Rank"] = out["GPA"].rank(ascending=False, method="min")
+    return out
+""",
+
+"04-pandas-1/p6": """
+import pandas as pd
+
+def tidy_names(df):
+    out = df.copy()
+    out["Name"] = out["Name"].str.strip().str.upper()
+    out["Major"] = out["Major"].str.strip()
+    out["NameLength"] = out["Name"].str.len()
+    return out
+""",
+
+"04-pandas-1/p7": """
+import pandas as pd
+
+def fill_missing(df):
+    out = df.copy()
+    out["GPA"] = out["GPA"].fillna(round(out["GPA"].mean(), 2))
+    out["Credits"] = out["Credits"].fillna(out["Credits"].median())
     return out
 """,
 
 "05-pandas-2/q1": """
+import pandas as pd
+
+def above_major_mean(df):
+    major_mean = df.groupby("Major")["GPA"].transform("mean")
+    return df[df["GPA"] > major_mean]
+""",
+
+"05-pandas-2/q2": """
+import pandas as pd
+
+def strong_majors(df):
+    return df.groupby("Major").filter(lambda x: len(x) >= 4 and x["GPA"].mean() > 3.0)
+""",
+
+"05-pandas-2/q3": """
 import pandas as pd
 
 def average_by_title(enrollments, courses):
@@ -290,28 +332,43 @@ def average_by_title(enrollments, courses):
     return joined.groupby("title")["grade"].mean()
 """,
 
-"05-pandas-2/q2": """
-import pandas as pd
-
-def above_major_mean(df):
-    major_mean = df.groupby("major")["gpa"].transform("mean")
-    return df[df["gpa"] > major_mean]
-""",
-
-"05-pandas-2/q3": """
-import pandas as pd
-
-def units_grid(sales):
-    return sales.pivot_table(values="units", index="city", columns="product", aggfunc="sum")
-""",
-
 "05-pandas-2/q4": """
 import pandas as pd
 
-def best_month(sales):
+def combine_sections(a, b):
+    return pd.concat([a, b], ignore_index=True, join="inner")
+""",
+
+"05-pandas-2/q5": """
+import pandas as pd
+
+def count_late(df):
+    delay = df["submitted"] - df["deadline"]
+    return (delay > pd.Timedelta(0)).sum()
+""",
+
+"05-pandas-2/q6": """
+import pandas as pd
+
+def size_order(s):
+    order = pd.CategoricalDtype(["S", "M", "L", "XL"], ordered=True)
+    return s.astype(order).sort_values()
+""",
+
+"05-pandas-2/q7": """
+import pandas as pd
+
+def monthly_revenue(sales):
     df = sales.copy()
     df["date"] = pd.to_datetime(df["date"])
     df["revenue"] = df["units"] * df["unit_price"]
-    return df.groupby(df["date"].dt.month)["revenue"].sum().idxmax()
+    return df.set_index("date")["revenue"].resample("ME").sum()
+""",
+
+"05-pandas-2/q8": """
+import pandas as pd
+
+def units_grid(sales):
+    return sales.pivot_table(values="units", index="city", columns="product", aggfunc="sum", fill_value=0)
 """,
 }

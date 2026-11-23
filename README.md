@@ -14,17 +14,21 @@ browser* (via [Pyodide](https://pyodide.org)), so students need nothing but a li
 | 01 | 1 | Advanced Python I — modules, comprehensions, generators, lambdas | 8 |
 | 02 | 2 | Advanced Python II — decorators, errors, type hints, context managers | 5 |
 | 03 | 3 | NumPy — arrays, slicing and views, ufuncs, aggregations, broadcasting, masks, fancy indexing, sorting, random numbers, linear algebra | 7 |
-| 04 | 4 | Pandas I — Series and DataFrames, loc/iloc, alignment, missing data, text columns, hierarchical indexing | 4 |
-| 05 | 5 | Pandas II — concat, merge, groupby, pivot tables, time series, query, Stage 1 EDA | 4 |
+| 04 | 4 | Pandas I — Series and DataFrames, basic functions, statistics, iteration, sorting, loc/iloc, cov/corr/rank, text columns, missing data | 7 |
+| 05 | 5 | Pandas II — groupby, filtering, merge, concat, dates and Timedelta, categoricals, plotting, IO tools, pivot tables, Stage 1 EDA | 8 |
 | 07 | 7 | JSON — parsing, nested data, APIs | 4 |
 | 13 | 13 | Scikit-learn — preprocessing, pipelines, evaluation | 3 |
 
 Weeks 6 (multiprocessing), 8–9 (web scraping) and 10–12 (Django) need a real terminal and network access, so
 they live in the [Codespaces repository](https://github.com/zmomani/pds-606315) instead.
 
-**Textbook-based lessons.** Lessons 03, 04 and 05 follow the order of Chapters 2 and 3 of the course textbook
+**Textbook-based lesson.** Lesson 03 follows the order of Chapter 2 of the course textbook
 (Jake VanderPlas, *Python Data Science Handbook*, 2nd ed., O'Reilly). The explanations, examples and diagrams are
 written for this course; each section links to the matching section of the textbook's free online edition.
+
+**Slide-based lessons.** Lessons 04 and 05 follow the Pandas lecture slides section by section (sections 1–13 and
+14–23), using the slides' examples with added explanation, diagrams and exercises. Short boxes marked
+**Beyond the slides** add syllabus topics the slides do not cover (for example pivot tables), each with a link.
 
 **🟢 Green light.** In lessons 01 and 02, a green light next to a heading marks material that follows the lecture
 slides (their examples are the slides' own, with added explanation).
