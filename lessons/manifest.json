@@ -117,6 +117,29 @@
   "notes": true
  },
  {
+  "id": "06-parallelism",
+  "week": "Week 6",
+  "title": "Multithreading and Parallelism",
+  "blurb": "Concurrency vs parallelism, the GIL measured, processes and queues, pools (apply vs apply_async, map), concurrent.futures, Lock and Queue, and parallel CSV loading. Follows the Week 6 lecture slides; the concurrent examples open in Colab.",
+  "file": "06-parallelism.md",
+  "packages": [],
+  "data": [],
+  "exercises": [
+   "t1",
+   "t2",
+   "t3"
+  ],
+  "notes": true,
+  "colab_setup": {
+   "files": [
+    "workers.py"
+   ],
+   "data": [
+    "students.csv"
+   ]
+  }
+ },
+ {
   "id": "07-json",
   "week": "Week 7",
   "title": "JSON — Parsing, Nested Data, APIs",

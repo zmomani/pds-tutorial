@@ -17,6 +17,7 @@
     mountedData: new Set(),
     running: false,
     glossary: {},          // identifier -> helper note shown on hover
+    render: null,          // Markdown renderer of the current lesson (also used for exercise text)
   };
 
   const $ = (sel) => document.querySelector(sel);
@@ -240,7 +241,10 @@ builtins.input = input
   // ---------------------------------------------------------------- markdown → lesson DOM
   const escapeAttr = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
-  function parseLesson(md) {
+  function parseLesson(md, lessonId) {
+    // 0. number the ```python colab snippets in document order (colab.js; the same scan as tools/build_colab.py)
+    md = PDSColab.tag(md);
+
     // 1. pull out :::exercise blocks
     const exercises = [];
     md = md.replace(/^:::exercise\s+([^\n]*)\n([\s\S]*?)^:::\s*$/gm, (_, header, body) => {
@@ -257,18 +261,30 @@ builtins.input = input
       return `\n<div data-exercise="${id}"></div>\n`;
     });
 
-    // 2. renderer: fenced code gets highlighting, and a Try-it button when marked "run"
+    // 2. renderer: fenced code gets highlighting; "run" blocks get Try it + Copy,
+    //    "colab" blocks (which cannot run in the browser) get Open in Colab + Copy
     const renderer = new marked.Renderer();
     renderer.code = function (codeObj, infoString) {
       const text = typeof codeObj === "object" ? codeObj.text : codeObj;
       const info = typeof codeObj === "object" ? (codeObj.lang || "") : (infoString || "");
       const lang = info.split(/\s+/)[0] || "";
-      const runnable = /\brun\b/.test(info);
+      const colabN = PDSColab.number(info);
+      const runnable = !colabN && /\brun\b/.test(info);
       const hl = lang && hljs.getLanguage(lang) ? hljs.highlight(text, { language: lang }).value : escapeAttr(text);
       const pre = `<pre><code class="hljs language-${lang}">${hl}</code></pre>`;
-      return runnable ? `<div class="runnable"><button class="try" data-code="${escapeAttr(text)}">▶ Try it</button>${pre}</div>` : pre;
+      const copy = `<button class="copy-btn" type="button" data-code="${escapeAttr(text)}" title="Copy the code" aria-label="Copy the code">Copy</button>`;
+      if (colabN) {
+        const url = PDSColab.colabUrl(lessonId, colabN);
+        return `<div class="colab-snippet" data-colab="${colabN}">
+          <div class="snippet-bar"><span class="snippet-label">${PDSColab.isStarter(info) ? "Exercise: complete and check it in Google Colab" : "Runs in Google Colab, not in the browser"}</span>
+            <a class="colab-btn" href="${escapeAttr(url)}" target="_blank" rel="noopener" title="Open this code as a notebook in Google Colab"><span class="colab-logo" aria-hidden="true">CO</span>Open in Colab</a>${copy}</div>${pre}</div>`;
+      }
+      return runnable
+        ? `<div class="runnable"><div class="code-actions"><button class="try" data-code="${escapeAttr(text)}">▶ Try it</button>${copy}</div>${pre}</div>`
+        : pre;
     };
     const render = (src) => marked.parse(src, { renderer, gfm: true, breaks: false });
+    S.render = render;
 
     // 3. pull out :::challenge blocks (a question, then "---", then the hidden answer)
     const challenges = [];
@@ -294,7 +310,7 @@ builtins.input = input
         <span class="tick">${isDone(lessonId, ex.id) ? "✓ done" : ""}</span>
       </div>
       <div class="exercise-body">
-        ${marked.parse(ex.descMd)}
+        ${(S.render || marked.parse)(ex.descMd)}
         <button class="btn primary open">Open in editor</button>
         <details><summary>Show starter code</summary><pre><code class="hljs language-python">${hljs.highlight(ex.starter, { language: "python" }).value}</code></pre></details>
       </div>`;
@@ -380,6 +396,35 @@ builtins.input = input
   el.content.addEventListener("scroll", hideTip, { passive: true });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") hideTip(); });
 
+  // ---------------------------------------------------------------- Copy buttons
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text).catch(() => copyFallback(text));
+    }
+    return copyFallback(text);
+  }
+  function copyFallback(text) {
+    // for http:// pages and older browsers: a hidden textarea and execCommand("copy")
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.setAttribute("readonly", "");
+    ta.style.position = "fixed"; ta.style.top = "0"; ta.style.left = "0"; ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.focus(); ta.select(); ta.setSelectionRange(0, text.length);   // setSelectionRange: iOS Safari
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch { ok = false; }
+    ta.remove();
+    return ok ? Promise.resolve() : Promise.reject(new Error("copy failed"));
+  }
+  el.content.addEventListener("click", (e) => {
+    const b = e.target.closest(".copy-btn");
+    if (!b) return;
+    e.preventDefault();
+    copyText(b.dataset.code).then(
+      () => { b.textContent = "Copied ✓"; b.classList.add("copied"); },
+      () => { b.textContent = "Select and copy"; },
+    ).finally(() => setTimeout(() => { b.textContent = "Copy"; b.classList.remove("copied"); }, 1500));
+  });
+
   function loadIntoEditor(item) {
     S.current = item;
     editor.setValue(item.code);
@@ -425,7 +470,7 @@ builtins.input = input
 
     el.content.innerHTML = `<p class="muted">Loading lesson…</p>`;
     const md = await (await fetch("lessons/" + lesson.file)).text();
-    const { html, exercises, challenges } = parseLesson(md);
+    const { html, exercises, challenges } = parseLesson(md, lesson.id);
     el.content.innerHTML = html;
     exercises.forEach((ex) => {
       S.exercises[ex.id] = ex;

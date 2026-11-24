@@ -16,11 +16,16 @@ browser* (via [Pyodide](https://pyodide.org)), so students need nothing but a li
 | 03 | 3 | NumPy — arrays, slicing and views, ufuncs, aggregations, broadcasting, masks, fancy indexing, sorting, random numbers, linear algebra | 7 |
 | 04 | 4 | Pandas I — Series and DataFrames, basic functions, statistics, iteration, sorting, loc/iloc, cov/corr/rank, text columns, missing data | 7 |
 | 05 | 5 | Pandas II — groupby, filtering, merge, concat, dates and Timedelta, categoricals, plotting, IO tools, pivot tables, Stage 1 EDA | 8 |
+| 06 | 6 | Multithreading and Parallelism — threads vs processes, the GIL, `Process` and `Queue`, pools, `concurrent.futures`, `Lock`, parallel CSV loading (examples run in Colab) | 3 + 6 Colab challenges |
 | 07 | 7 | JSON — parsing, nested data, APIs | 4 |
 | 13 | 13 | Scikit-learn — preprocessing, pipelines, evaluation | 3 |
 
-Weeks 6 (multiprocessing), 8–9 (web scraping) and 10–12 (Django) need a real terminal and network access, so
-they live in the [Codespaces repository](https://github.com/zmomani/pds-606315) instead.
+Weeks 8–9 (web scraping) and 10–12 (Django) need a real terminal and network access, so they live in the
+[Codespaces repository](https://github.com/zmomani/pds-606315) instead.
+
+**Lesson 06 and Colab.** A browser cannot start threads or processes, so lesson 06's concurrent examples are marked
+`python colab` and open as Google Colab notebooks; its helper file is `colab/06-parallelism/setup/workers.py`. The same
+material also exists as Codespaces notebooks: [week06-parallelism](https://github.com/zmomani/pds-606315/tree/main/week06-parallelism).
 
 **Textbook-based lesson.** Lesson 03 follows the order of Chapter 2 of the course textbook
 (Jake VanderPlas, *Python Data Science Handbook*, 2nd ed., O'Reilly). The explanations, examples and diagrams are
@@ -36,6 +41,9 @@ slides (their examples are the slides' own, with added explanation).
 ## How a lesson works
 
 * Every example has a **▶ Try it** button that loads it into the editor and runs it. Students are meant to edit and re-run (`Ctrl+Enter`).
+  A **Copy** button next to it copies the code.
+* Code that cannot run in a browser (threads, processes) is shown with **Open in Colab** and **Copy** buttons instead:
+  Colab opens the example as a ready-made notebook (see *Colab snippets* below).
 * **Exercises** open a starter in the editor; **✓ Check** runs hidden tests and shows ✓ or the failing assertion.
   Passed exercises are remembered in the browser (`localStorage`) and shown on the home page.
 * A DataFrame that is the last expression of a run is shown as a table; Matplotlib figures appear as images.
@@ -75,6 +83,43 @@ The answer.
 :::
 ````
 
+**Colab snippets.** Pyodide cannot start threads or processes. A block marked `colab` gets **Open in Colab** and
+**Copy** buttons instead of *Try it*:
+
+````markdown
+```python colab
+from concurrent.futures import ThreadPoolExecutor
+...
+```
+````
+
+Snippets are numbered 1, 2, 3, … in document order, counting every `colab` block of the lesson (also those inside
+challenges and exercise descriptions). Snippet *n* opens `colab/<lesson-id>/<nn>.ipynb` from this repository
+(`nn` = two digits) through `https://colab.research.google.com/github/zmomani/pds-tutorial/blob/main/colab/<lesson-id>/<nn>.ipynb`.
+Each notebook is generated, never edited by hand:
+
+1. a title cell (lesson title, the section heading above the snippet, a link to the lesson page);
+2. the lesson's setup cells, from its manifest entry:
+   `"colab_setup": {"files": ["workers.py"], "data": ["students.csv"]}`.
+   Each file in `files` is copied from `colab/<lesson-id>/setup/` into the notebook as a `%%writefile` cell, so it
+   ends up next to the notebook (plain file names only). The files in `data` are downloaded from this repository's
+   `data/` folder into `data/`, so paths such as `data/students.csv` are the same as on the site;
+3. the snippet itself.
+
+A snippet that is an exercise (a starter with `...` and checks that fail until it is completed) is marked
+`starter` and given an id: ```` ```python colab starter id=lock-queue ````. Its page label and notebook say it is an
+exercise, and the tests require it to fail as given and to pass with the reference solution
+`SOLUTIONS["<lesson-id>/lock-queue"]` in `tests/solutions.py` (the complete cell, checks included).
+
+After adding or changing a `colab` block, a setup file or a `colab_setup` entry, regenerate and commit the notebooks:
+
+```bash
+python tools/build_colab.py
+```
+
+The site finds the snippets with `colab.js` and the generator with `tools/build_colab.py`; both scan the Markdown
+the same way, and the tests check that they agree.
+
 **Helper notes.** In a lesson whose manifest entry has `"notes": true`, words in lesson code that are listed in
 `lessons/glossary.json` get a dotted underline and show a short note on hover, keyboard focus or tap. The notes
 describe NumPy and Pandas meanings, so check the wording before switching them on for a lesson on another topic. A key that starts with `.` applies only to a method or attribute
@@ -84,13 +129,24 @@ describe NumPy and Pandas meanings, so check the wording before switching them o
 `![alt text](figures/name.svg)`.
 
 Manifest fields: `packages` (Pyodide packages to load, e.g. `numpy`, `pandas`, `matplotlib`, `scikit-learn`),
-`data` (files from `data/` to mount), `exercises` (ids, for the progress counter), `notes` (`true` to show helper notes).
+`data` (files from `data/` to mount), `exercises` (ids, for the progress counter), `notes` (`true` to show helper notes),
+`colab_setup` (files and data for the lesson's Colab notebooks, see above).
 
 ## Testing
 
 `tests/run_lessons.py` executes every example in CPython and verifies each exercise twice: the untouched
 starter must **fail** its check (otherwise the check is vacuous) and the reference solution in
-`tests/solutions.py` must **pass**. The GitHub Actions workflow runs this before every deployment.
+`tests/solutions.py` must **pass**. It then runs `tests/run_colab.py`, which checks the Colab snippets:
+
+* `colab/` must equal a fresh `python tools/build_colab.py` (no stale or missing notebooks);
+* the site's numbering (`colab.js`, run with Node.js) must match the generator's, for every lesson and for
+  `tests/fixtures/colab-fixture.md`, which collects the tricky cases;
+* every notebook is executed with nbclient on a `python3` kernel (120 s per cell) in a new empty folder, which
+  proves that its setup cells are enough. `starter` snippets must fail as given and pass with their solution.
+
+The data cells normally download from GitHub; the tests set `PDS_COLAB_DATA_DIR=data` so that they copy the local
+`data/` folder instead (set `PDS_COLAB_DOWNLOAD=1` to test the real download). The GitHub Actions workflow runs all
+of this on Python 3.12, the version Colab uses, before every deployment.
 
 ```bash
 pip install -r requirements.txt

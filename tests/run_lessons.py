@@ -3,7 +3,9 @@ Execute every lesson's code in CPython, mirroring what the browser does:
 
 * each ```python run block runs in a fresh namespace (must not raise);
 * each exercise: starter + check must FAIL (otherwise the check is vacuous),
-  reference solution + check must PASS.
+  reference solution + check must PASS;
+* ```python colab snippets are not run here; tests/run_colab.py (called at the end)
+  checks and executes their Colab notebooks.
 
 Run from the repository root:  python tests/run_lessons.py
 """
@@ -110,6 +112,11 @@ def main() -> int:
                 print(f"✗ {key}: reference solution FAILED the check\n{out}")
 
         print(f"✓ {lesson['id']:12s} {n_run:2d} examples, {n_ex} exercises")
+
+    # ```python colab snippets: notebooks up to date, numbered as on the site, and runnable
+    import run_colab
+    print()
+    failures += run_colab.main()
     print("\nALL GOOD" if not failures else f"\n{failures} problem(s)")
     return 1 if failures else 0
 

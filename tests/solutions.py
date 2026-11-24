@@ -371,4 +371,195 @@ import pandas as pd
 def units_grid(sales):
     return sales.pivot_table(values="units", index="city", columns="product", aggfunc="sum", fill_value=0)
 """,
+
+"06-parallelism/t1": """
+def pool_size(n_tasks, cores):
+    return max(1, min(n_tasks, cores))
+""",
+
+"06-parallelism/t2": """
+def drain(tasks):
+    results = []
+    while True:
+        item = tasks.get()
+        if item is None:
+            break
+        results.append(item.upper())
+    return results
+""",
+
+"06-parallelism/t3": """
+def split_tasks(items, n_workers):
+    size, extra = divmod(len(items), n_workers)
+    out, start = [], 0
+    for k in range(n_workers):
+        end = start + size + (1 if k < extra else 0)
+        out.append(items[start:end])
+        start = end
+    return out
+""",
+
+"06-parallelism/processes_queue": """
+import multiprocessing
+import workers
+
+def squares_via_processes(numbers):
+    q = multiprocessing.Queue()
+    procs = [multiprocessing.Process(target=workers.square_to_queue, args=(n, q)) for n in numbers]
+    for p in procs:
+        p.start()
+    pairs = [q.get() for _ in procs]      # read before joining
+    for p in procs:
+        p.join()
+    return dict(pairs)
+
+# ---- checks (do not edit) ----
+r = squares_via_processes([2, 3, 7])
+assert isinstance(r, dict), "return a dict {n: n * n}"
+assert r == {2: 4, 3: 9, 7: 49}, f"expected {{2: 4, 3: 9, 7: 49}}, got {r}"
+assert squares_via_processes([10]) == {10: 100}
+print("✓ squares_via_processes")
+""",
+
+"06-parallelism/totals_async": """
+import multiprocessing, time
+import workers
+
+def totals_async(sizes):
+    with multiprocessing.Pool(processes=2) as pool:
+        pending = [pool.apply_async(workers.count_total_quiet, args=(n,)) for n in sizes]
+        return [r.get() for r in pending]       # collect inside the with block
+
+# ---- checks (do not edit) ----
+t0 = time.perf_counter()
+r = totals_async([6, 6])
+elapsed = time.perf_counter() - t0
+assert r == [15, 15], f"count_total_quiet(6) is 0+1+2+3+4+5 = 15; got {r}"
+assert elapsed < 2.2, f"took {elapsed:.1f} s: the tasks ran one after the other (apply?), which takes at least 2.4 s"
+assert totals_async([3, 4, 5]) == [3, 6, 10], "return the results in the order of sizes"
+print(f"✓ totals_async - {elapsed:.1f} s")
+""",
+
+"06-parallelism/starmap_errors": """
+import multiprocessing
+import workers
+
+def powers(bases, exponent):
+    with multiprocessing.Pool(processes=2) as pool:
+        return pool.starmap(workers.power, [(b, exponent) for b in bases])
+
+def safe_reciprocals(xs):
+    out = []
+    with multiprocessing.Pool(processes=2) as pool:
+        pending = [pool.apply_async(workers.reciprocal, args=(x,)) for x in xs]
+        for r in pending:
+            try:
+                out.append(r.get())          # the worker's exception is re-raised here
+            except ZeroDivisionError:
+                out.append(None)
+    return out
+
+# ---- checks (do not edit) ----
+r = powers([1, 2, 3, 10], 3)
+assert isinstance(r, list) and r == [1, 8, 27, 1000], f"expected [1, 8, 27, 1000], got {r}"
+assert powers([], 2) == [] and powers([5], 0) == [1]
+r = safe_reciprocals([4, 0, 2, 0])
+assert r == [0.25, None, 0.5, None], f"expected [0.25, None, 0.5, None], got {r}"
+print("✓ powers and safe_reciprocals")
+""",
+
+"06-parallelism/futures": """
+from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor
+import math, sys, time
+import workers
+
+def download_all(urls):
+    with ThreadPoolExecutor(max_workers=max(1, len(urls))) as ex:
+        return list(ex.map(workers.fake_download, urls))
+
+def factorial_sizes(numbers):
+    with ProcessPoolExecutor(max_workers=2) as ex:
+        return list(ex.map(workers.factorial_digits, numbers))
+
+# ---- checks (do not edit) ----
+urls = [f"https://example.org/page{i}" for i in range(6)]
+t0 = time.perf_counter()
+r = download_all(urls)
+elapsed = time.perf_counter() - t0
+assert isinstance(r, list) and [u for u, _ in r] == urls, "return one (url, size) per URL, in the order of urls"
+assert elapsed < 1.5, f"took {elapsed:.1f} s: the downloads did not overlap (one after the other takes 1.8 s)"
+sys.set_int_max_str_digits(0)
+nums = [10, 100, 1000, 5000]
+assert factorial_sizes(nums) == [len(str(math.factorial(n))) for n in nums], "wrong digit counts"
+print(f"✓ download_all ({elapsed:.2f} s) and factorial_sizes")
+""",
+
+"06-parallelism/lock_queue": """
+import queue, threading, time
+from pathlib import Path
+import pandas as pd
+import workers
+
+def deposit_all(n_threads, n_deposits):
+    account = {"balance": 0}
+    lock = threading.Lock()
+
+    def deposit():
+        for _ in range(n_deposits):
+            with lock:
+                current = account["balance"]
+                time.sleep(0.0001)
+                account["balance"] = current + 1
+
+    threads = [threading.Thread(target=deposit) for _ in range(n_threads)]
+    for t in threads: t.start()
+    for t in threads: t.join()
+    return account["balance"]
+
+def count_rows(paths, n_workers=2):
+    tasks, results = queue.Queue(), queue.Queue()
+
+    def worker():
+        while True:
+            path = tasks.get()
+            if path is None:
+                break
+            results.put((Path(path).name, len(pd.read_csv(path))))
+
+    threads = [threading.Thread(target=worker) for _ in range(n_workers)]
+    for t in threads: t.start()
+    for p in paths: tasks.put(p)
+    for _ in threads: tasks.put(None)
+    for t in threads: t.join()
+    return dict(results.get() for _ in range(results.qsize()))
+
+# ---- checks (do not edit) ----
+results = [deposit_all(4, 50) for _ in range(3)]
+assert results == [200, 200, 200], f"expected 200 every time, got {results}: protect the read-and-write with a Lock"
+paths = workers.make_student_files("data", n_files=4)
+before = threading.active_count()
+r = count_rows(paths, n_workers=2)
+assert r == {p.name: len(pd.read_csv(p)) for p in paths}, f"wrong row counts: {r}"
+assert threading.active_count() <= before, "every worker thread must stop (one sentinel per worker)"
+print("✓ deposit_all and count_rows", r)
+""",
+
+"06-parallelism/load_parallel": """
+import multiprocessing
+import pandas as pd
+import workers
+
+def load_parallel(paths):
+    with multiprocessing.Pool(processes=2) as pool:
+        frames = pool.map(workers.read_csv_file, paths)
+    return pd.concat(frames, ignore_index=True)
+
+# ---- checks (do not edit) ----
+paths = workers.make_student_files("data", n_files=4)
+r = load_parallel(paths)
+expected = pd.concat([pd.read_csv(p) for p in paths], ignore_index=True)
+assert isinstance(r, pd.DataFrame), "return a DataFrame"
+pd.testing.assert_frame_equal(r, expected)          # same rows, same order, index 0..n-1
+print("✓ load_parallel", r.shape)
+""",
 }
