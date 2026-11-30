@@ -4,7 +4,7 @@
 
 Last week's arrays are fast, but they have no names. A real dataset arrives with **labels**: column headings, student names, dates. Ask "what is Rama's GPA?" of a NumPy array and you must remember that Rama is row 0 and GPA is column 4. Pandas attaches the labels to the data, so you can simply ask for `df.loc[0, "GPA"]` or for every row where `Major == "CIS"`. This week covers the two Pandas objects, how to inspect, summarise, sort and select from them, and how to clean text and missing values.
 
-> **About this lesson.** It follows sections 1 to 13 of the Pandas lecture slides, in the same order: introduction, data structures, Series, DataFrames, descriptive statistics, iteration, sorting, indexing and selecting, statistical functions, text data and missing data. The examples are the slides' own, with explanation, diagrams and practice added. Boxes marked **Side note** correct a slide whose claim or code is out of date for current Pandas, and boxes marked **Beyond the slides** add a short extra the slides do not cover; both end with a link for further reading. Sections 14 to 23 of the slides are next week's lesson.
+> **About this lesson.** It follows sections 1 to 13 of the Pandas lecture slides, in the same order: introduction, data structures, Series, DataFrames, descriptive statistics, iteration, sorting, indexing and selecting, statistical functions, text data and missing data. The examples are the slides' own, with explanation, diagrams and practice added. Under the code, **Why** gives the reason for a choice, **Look out** warns of a common mistake, and **Old vs new** shows where the slides' form differs from current Pandas, with a link. **Side note** corrects a claim on a slide, and **Beyond the slides** adds a short extra the slides do not cover. Sections 14 to 23 of the slides are next week's lesson.
 >
 > **Helper notes.** Words in the code with a dotted underline have a short note. Hover over one (or tap it) to read what it does. A table that is the **last line** of an example is shown as a formatted table in the Output panel.
 
@@ -97,10 +97,10 @@ Without an `index`, Pandas numbers the rows 0, 1, 2, …, *n* − 1 (a `RangeInd
 import pandas as pd
 
 s = pd.Series(['a', 'b', 'c', 'd'])
-print(s[0])          # by position (here the labels ARE 0, 1, 2, 3)
+print(s[0])          # the label 0
 print(s[0:2])        # the first two
 print(s[-2:])        # the last two
-print(s.iloc[-1])    # the last one: s[-1] would raise KeyError
+print(s.iloc[-1])    # the last one
 
 s2 = pd.Series([10, 20, 30, 40], index=['a', 'b', 'c', 'd'])
 print(s2['b'])           # by label
@@ -108,9 +108,11 @@ print(s2[['b', 'd']])    # several labels: a list inside the brackets
 print(s2['b':'d'])       # a LABEL slice includes its end: b, c and d
 ```
 
+In `s`, the labels are the numbers 0 to 3, so label and position agree.
+
 > **Look out: two kinds of slice.** A **position** slice excludes its end, as everywhere in Python: `s[0:2]` gives positions 0 and 1. A **label** slice includes both ends: `s2['b':'d']` gives b, c **and** d.
 
-> **Look out: plain brackets with a number.** On a Series whose labels are text, `s2[0]` used to mean "position 0". That behaviour was deprecated in Pandas 2 and removed in Pandas 3, where it raises `KeyError`. Write `s2.iloc[0]` for a position and `s2.loc['a']` for a label; Section 10 explains both. In the same way, `s[-1]` raises `KeyError` even on the default index, because there is no **label** −1; the last element is `s.iloc[-1]`.
+> **Old vs new.** Older code writes `s2[0]` for "position 0" on a Series with text labels. Pandas 2.2 (this browser) still allows it, with a `FutureWarning`; in Pandas 3 plain brackets always mean a **label** and `s2[0]` raises `KeyError`. Write `s2.iloc[0]`. On the default number index, `s[-1]` raises `KeyError` in every version, because there is no label −1: use `s.iloc[-1]`. Section 10 covers `loc` and `iloc`. [Read more](https://pandas.pydata.org/docs/user_guide/indexing.html)
 
 ### 3.3 · Vectorised operations
 
@@ -176,7 +178,7 @@ majors = pd.Series(['CIS', 'SE', 'CIS', 'DS', 'CIS', 'SE'])
 print(majors.value_counts())
 ```
 
-> **Side note: `.values`.** The slides use `s.values` and `df.values` for "the data as a NumPy array". Current Pandas stores text columns in its own `str` type, so `.values` on a text column is no longer always a NumPy array; `.to_numpy()` always is, in every version. Read more: [Intro to data structures](https://pandas.pydata.org/docs/user_guide/dsintro.html).
+> **Old vs new.** Older code and the slides write `s.values` and `df.values`; current Pandas uses `.to_numpy()` because text columns now have their own `str` type, so `.values` is no longer always a NumPy array. [Read more](https://pandas.pydata.org/docs/user_guide/dsintro.html)
 
 `describe()` is the quickest statistical overview of a numeric Series. `value_counts()` is its counterpart for categories: it lists each distinct value with its frequency, most frequent first.
 
@@ -266,7 +268,7 @@ df = df.drop([1, 2])        # drop several rows
 print(df)
 ```
 
-> **Side note: `append` and `inplace=True`.** The slide says `df.append()` is deprecated; current Pandas has **removed** it, so it raises `AttributeError`. Use `pd.concat([df, new_rows], ignore_index=True)`. The slide also shows `df.drop([0, 1], inplace=True)`; write `df = df.drop([0, 1])` instead. From Pandas 3.1, `inplace=True` is deprecated for `drop`, `dropna`, `sort_values` and similar methods, and it returns `None`, so `df = df.drop(0, inplace=True)` leaves you with `df = None`. Read more: [What's new in 3.1.0](https://pandas.pydata.org/docs/whatsnew/v3.1.0.html).
+> **Old vs new.** Older code and the slides write `df.append(rows)` and `df.drop([0, 1], inplace=True)`; current Pandas uses `pd.concat([df, rows], ignore_index=True)` and `df = df.drop([0, 1])` because `append` was removed and `inplace=True` is deprecated from Pandas 3.1. It also returns `None`, so `df = df.drop(0, inplace=True)` loses the table. [Read more](https://pandas.pydata.org/docs/whatsnew/v3.1.0.html)
 
 :::exercise id=p1 title="Add a total, drop a column"
 `marks` has the columns `Quiz`, `Midterm` and `Final`. Complete `add_total(marks)` so that it returns a **new** DataFrame with a column `Total` equal to `Midterm + Final`, and **without** the `Quiz` column. The original table must not change.
@@ -341,7 +343,7 @@ Read the output of `info()` carefully. `Year` has 14 non-null values out of 16, 
 
 For text columns `describe()` reports `count`, `unique` (the number of distinct values), `top` (the most frequent value) and `freq` (how often it occurs).
 
-> **Side note: describing the text columns.** The slide says `df.describe(include=['object'])`. Current Pandas (3.0) stores text in its own `str` type, so that spelling prints a deprecation warning, and `df['Name'].dtype == object` is `False`. Spellings that work in every version: `df.describe(exclude='number')` for all non-numeric columns, `df.select_dtypes(exclude='number')` to pick them, and `pd.api.types.is_string_dtype(df['Name'])` to test one. Read more: [Migration guide for the new string data type](https://pandas.pydata.org/docs/user_guide/migration-3-strings.html).
+> **Old vs new.** The slides write `df.describe(include=['object'])`; current Pandas uses `df.describe(exclude='number')` (or `include='all'`, as above) because text columns now have their own `str` type and are no longer `object`. For the same reason test a column with `pd.api.types.is_string_dtype(df['Name'])`, not `dtype == object`. [Read more](https://pandas.pydata.org/docs/user_guide/migration-3-strings.html)
 
 :::challenge title="Series or DataFrame?"
 `df` is the table loaded above. What type is each of these: a Series or a DataFrame?
@@ -390,7 +392,7 @@ print("Year count:", df['Year'].count(), "of", len(df))   # missing values are n
 
 Missing values are **skipped** by every one of these functions (`skipna=True` is the default). That is why `Year` has a mean even though two years are missing, and why its count is 14.
 
-> **Look out.** The slides call `df.sum()` on the whole table. On a table with text columns, Pandas "adds" the text by gluing the strings together, and `df.mean()` raises `TypeError`. Select the numeric columns first, as above, or pass `numeric_only=True`.
+> **Look out.** On a table with text columns, `df.sum()` glues the strings together and `df.mean()` raises `TypeError`. Select the numeric columns first, as above, or pass `numeric_only=True`.
 
 ### 7.2 · Per column or per row: `axis`
 
@@ -501,7 +503,9 @@ df['MajorName'] = df['Major'].map({'CIS': 'Computer Information Systems',
 df[['Name', 'GPA', 'Level', 'Major', 'MajorName']].head(4)
 ```
 
-> **Look out.** `apply` still runs Python code once per value, so prefer a vectorised expression when one exists. Older tutorials use `df.applymap(f)` to apply a function to every cell; it was removed in Pandas 3 and is now called `df.map(f)`.
+> **Look out.** `apply` still runs Python code once per value, so prefer a vectorised expression when one exists.
+
+> **Old vs new.** Older tutorials write `df.applymap(f)` to apply a function to every cell; current Pandas uses `df.map(f)` because `applymap` was renamed and then removed in Pandas 3. [Read more](https://pandas.pydata.org/docs/user_guide/basics.html#iteration)
 
 **Read more:** [Iteration](https://pandas.pydata.org/docs/user_guide/basics.html#iteration) (Pandas user guide)
 
@@ -541,7 +545,7 @@ With a **list** of columns, the rows are sorted by the first column and ties are
 | `kind='stable'` | the modern name for a stable sort; the same as `'mergesort'` |
 | `kind='heapsort'` | another unstable option |
 
-`kind` is used only when you sort by a single column; sorting by several columns is always stable. Missing values (`NaN`) are placed **at the end** whether you sort up or down; pass `na_position='first'` to put them on top. Sorting returns a new DataFrame and leaves the original unchanged; reassign (`df = df.sort_values(...)`) to keep the result. The slide's `inplace=True` is deprecated from Pandas 3.1 (see the side note in Section 5.3).
+`kind` is used only when you sort by a single column; sorting by several columns is always stable. Missing values (`NaN`) are placed **at the end** whether you sort up or down; pass `na_position='first'` to put them on top. Sorting returns a new DataFrame and leaves the original unchanged; reassign (`df = df.sort_values(...)`) to keep the result. For the slide's `inplace=True`, see the Old vs new note in Section 5.3.
 
 **Read more:** [Sorting data in Python with pandas](https://realpython.com/pandas-sort-python/) (Real Python)
 
@@ -620,7 +624,7 @@ The last line is the most useful form: `loc` with a mask for the rows and a list
 
 > **Look out.** Use `&`, `|` and `~`, and wrap each condition in brackets; Python's `and` / `or` do not work on columns.
 
-> **Beyond the slides: changing values safely.** Old-style `df['GPA'][0] = 4.0` and `df[mask]['Status'] = 'x'` are *chained assignment*: two selections, then a change. Pandas 2.2 (this browser) warns with `SettingWithCopyWarning` and sometimes changes `df`; Pandas 3 (Copy-on-Write) **never** changes `df` this way, so a notebook can work here and silently do nothing on a new install. Change values with **one** `loc` that names the rows and the column together, and take an explicit `.copy()` when you want a separate subset. Read more: [Copy-on-Write](https://pandas.pydata.org/docs/user_guide/copy_on_write.html).
+> **Old vs new.** Older code writes `df['GPA'][0] = 4.0` or `df[mask]['Status'] = 'x'` (*chained assignment*); current Pandas uses one `df.loc[rows, column] = value` because, with Copy-on-Write, the chained form never changes `df` in Pandas 3 (Pandas 2.2 warns with `SettingWithCopyWarning`). Take an explicit `.copy()` when you want a separate subset. [Read more](https://pandas.pydata.org/docs/user_guide/copy_on_write.html)
 
 ```python run
 import pandas as pd
@@ -628,10 +632,10 @@ import pandas as pd
 df = pd.read_csv("data/students1.csv")
 
 df.loc[df['GPA'] < 2.5, 'Status'] = 'probation'   # rows and column in one loc
-df.loc[0, 'GPA'] = 4.0                            # not df['GPA'][0] = 4.0
+df.loc[0, 'GPA'] = 4.0                            # one cell
 
-cis = df[df['Major'] == 'CIS'].copy()             # a separate table, on purpose
-cis['GPA'] = cis['GPA'].round(1)                  # no warning; df is unchanged
+cis = df[df['Major'] == 'CIS'].copy()             # a separate table
+cis['GPA'] = cis['GPA'].round(1)
 print(df.loc[[0, 1, 10], ['Name', 'GPA', 'Status']])
 ```
 
@@ -672,11 +676,11 @@ assert len(top_in_major(d, "DS", 3.0)) == 1 and len(top_in_major(d, "SE", 3.0)) 
 The slides use a table of random numbers, so most correlations come out near zero. A seed makes the numbers repeatable.
 
 ```python run
+import numpy as np
 import pandas as pd
-from numpy import random             # the slides' (legacy) style; lesson 03's rng.standard_normal is the modern one
 
-random.seed(0)
-df = pd.DataFrame(random.randn(10, 5), columns=['a', 'b', 'c', 'd', 'e'])
+np.random.seed(0)
+df = pd.DataFrame(np.random.randn(10, 5), columns=['a', 'b', 'c', 'd', 'e'])
 
 print(df.cov().round(2))                     # full covariance matrix
 print(round(df['a'].cov(df['b']), 3))        # one pair
@@ -684,6 +688,8 @@ print(df.corr().round(2))                    # Pearson correlation (the default)
 print(df.corr(method='spearman').round(2))   # Spearman: based on ranks
 print(round(df['a'].corr(df['b']), 3))       # one pair
 ```
+
+> **Old vs new.** The slides write `np.random.randn(10, 5)`, which still works. New NumPy code uses a generator, as in lesson 03: `rng = np.random.default_rng(0)`, then `rng.standard_normal((10, 5))`; its seed lives in the object instead of in a global setting. [Read more](https://numpy.org/doc/stable/reference/random/generator.html)
 
 On real data the numbers mean something. In the class list, is a higher class rank number related to a lower GPA?
 
@@ -788,13 +794,17 @@ import pandas as pd
 raw = pd.Series(["CIS", " SE", "SE ", "se", None, "DSS"])
 print(raw.value_counts(dropna=False))
 
-clean = raw.str.strip().str.upper().replace({"DSS": "DS"})   # whole values; .str.replace changes parts of strings
+clean = raw.str.strip().str.upper().replace({"DSS": "DS"})
 print(clean.value_counts(dropna=False))
 ```
 
+> **Why.** `.replace({"DSS": "DS"})` swaps **whole values**. `.str.replace("DSS", "DS")` would change that text wherever it occurs inside a longer string as well.
+
 The `None` survives every step as a missing value instead of raising an error. Note that the methods can be chained: each `.str` call returns a new Series, which has its own `.str`.
 
-> **Look out.** `.str.contains()`, `.str.count()` and `.str.findall()` treat the pattern as a **regular expression** by default, so `'3.5'` also matches `'345'` (`.` means any character). Pass `regex=False` for literal text: `s.str.contains('3.5', regex=False)`. `.str.replace()` is literal by default since Pandas 2.0; pass `regex=True` when you want a pattern. `case=False` ignores upper and lower case. And when a column has missing values, `.str.contains` gives a missing result for them, which breaks a filter in Pandas 2.2 (`ValueError: Cannot mask with non-boolean array`); write `df[df['Name'].str.contains('ah', na=False)]` so that a missing value counts as "no match".
+> **Look out: patterns.** `.str.contains()`, `.str.count()` and `.str.findall()` read the pattern as a **regular expression**, so `'3.5'` also matches `'345'`; pass `regex=False` for literal text. `.str.replace()` is literal unless you pass `regex=True`, and `case=False` ignores upper and lower case.
+
+> **Look out: missing values in a filter.** `.str.contains` gives a missing result for a missing value, which breaks a mask in Pandas 2.2 (`ValueError: Cannot mask with non-boolean array`). Write `df[df['Name'].str.contains('ah', na=False)]` so that a missing value counts as "no match".
 
 **Read more:** [Working with text data](https://pandas.pydata.org/docs/user_guide/text.html) (Pandas user guide)
 
@@ -893,17 +903,18 @@ print(df['one'].interpolate())                      # a straight line between ne
 | backward fill | `bfill()` | the same, using the next reading |
 | interpolation | `interpolate()` | smooth series such as temperatures |
 
-> **Side note: `fillna(method=...)` and `inplace=True`.** The slide says `df.fillna(method='pad')` and `df.fillna(method='bfill')`, and "use `inplace=True` or reassign". Current Pandas has removed the `method=` argument: use `df.ffill()` and `df.bfill()`. And `df['GPA'].fillna(x, inplace=True)` changes a temporary column: Pandas 2.2 warns, and Pandas 3 leaves `df` unchanged. Always reassign, as below. Read more: [Copy-on-Write](https://pandas.pydata.org/docs/user_guide/copy_on_write.html).
+Fill, then **keep the result by reassigning**:
 
 ```python run
 import pandas as pd
 
 df = pd.read_csv("data/students1.csv")
-# old: df['Year'].fillna(0, inplace=True)       -> no effect in Pandas 3
-df['Year'] = df['Year'].fillna(0)                # one column
-df = df.fillna({'Year': 0, 'GPA': df['GPA'].mean()})   # several columns at once
+df['Year'] = df['Year'].fillna(0)                        # one column
+df = df.fillna({'Year': 0, 'GPA': df['GPA'].mean()})     # several columns at once
 print(df['Year'].isnull().sum(), "missing years left")
 ```
+
+> **Old vs new.** The slides write `df.fillna(method='pad')`, `df.fillna(method='bfill')` and `df['GPA'].fillna(x, inplace=True)`; current Pandas uses `df.ffill()`, `df.bfill()` and reassignment because `method=` was removed and an in-place fill on one column no longer changes `df` (Pandas 3, Copy-on-Write). [Read more](https://pandas.pydata.org/docs/user_guide/copy_on_write.html)
 
 ### 13.4 · Dropping and replacing
 
@@ -917,8 +928,8 @@ df = pd.DataFrame({"one":   [1.0, np.nan, 3.0, np.nan, 5.0],
                   index=list("abcde"))
 
 print(df.dropna())                    # drop every row with any NaN
-print(df.dropna(axis=1))              # drop every COLUMN with any NaN: here, all of them
-print(df.dropna(how='all'))           # drop only rows that are entirely NaN (row d)
+print(df.dropna(axis=1))              # columns with any NaN
+print(df.dropna(how='all'))           # rows that are all NaN
 print(df.dropna(thresh=2))            # keep rows with at least 2 real values
 print(df.dropna(subset=['two']))      # look only at column two
 
@@ -927,7 +938,9 @@ print(pd.Series([3000, 2500, 1000]).replace({3000: 100, 2500: 65}).tolist())
 print(pd.Series(['CIS', 'old_text']).replace('old_text', 'new_text').tolist())
 ```
 
-> **Beyond the slides: text codes to numbers.** To turn text codes into numbers, such as `yes`/`no` into 1/0, use `s.map({'yes': 1, 'no': 0})` rather than `replace`. `replace` gives a `FutureWarning` in Pandas 2.2 and a text (`object`) column in Pandas 3, so later means and correlations fail; `map` gives a real integer column (and `NaN` for any value not in the dictionary). Read more: [Working with missing data](https://pandas.pydata.org/docs/user_guide/missing_data.html).
+In this table every column has a gap, so `dropna(axis=1)` drops all of them, and `how='all'` drops only row d, the one row that is entirely `NaN`.
+
+> **Beyond the slides: text codes to numbers.** To turn text codes such as `yes`/`no` into 1/0, use `s.map({'yes': 1, 'no': 0})` rather than `replace`: `replace` warns in Pandas 2.2 and gives a text column in Pandas 3, while `map` gives real numbers (and `NaN` for any other value). [Read more](https://pandas.pydata.org/docs/user_guide/missing_data.html)
 
 | `dropna()` argument | Meaning |
 |---|---|
@@ -949,7 +962,7 @@ A column of five marks is `[80, NaN, 60, NaN, 70]`. Without running anything, wh
 The gap between 70 and 42 is why "fill with 0" must be a deliberate decision. It is right when missing truly means zero (an exam that was not sat) and wrong when it means "not recorded".
 :::
 
-> **Beyond the slides: numbers stored as text.** A single non-numeric entry, such as the word `unknown`, turns a whole numeric column into text, and then `isnull()` finds nothing to fill. `pd.to_numeric(column, errors='coerce')` converts what it can and turns the rest into `NaN`, which the tools above can then handle. The course dataset `students.csv`, used in next week's project section, has exactly this problem in its `gpa` column. **Read more:** [pandas.to_numeric](https://pandas.pydata.org/docs/reference/api/pandas.to_numeric.html)
+> **Beyond the slides: numbers stored as text.** One non-numeric entry, such as the word `unknown`, turns a whole numeric column into text, and then `isnull()` finds nothing to fill. `pd.to_numeric(column, errors='coerce')` converts what it can and turns the rest into `NaN`; the course dataset `students.csv` has this problem in its `gpa` column. [Read more](https://pandas.pydata.org/docs/reference/api/pandas.to_numeric.html)
 
 ```python run
 import pandas as pd
@@ -961,7 +974,7 @@ students["gpa"] = pd.to_numeric(students["gpa"], errors="coerce")
 print(students["gpa"].dtype, "| missing:", students["gpa"].isnull().sum())
 ```
 
-> **Beyond the slides: duplicate rows.** Data cleaning also means removing rows that were entered twice. `df.duplicated()` marks each row that exactly repeats an earlier one, and `df.drop_duplicates()` removes them; `subset=['student_id']` checks only the ID column. `students.csv` has five such rows, and next week's project example removes them. Read more: [DataFrame.drop_duplicates](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.drop_duplicates.html).
+> **Beyond the slides: duplicate rows.** `df.duplicated()` marks each row that exactly repeats an earlier one, and `df.drop_duplicates()` removes them; `subset=['student_id']` checks only the ID column. `students.csv` has five such rows. [Read more](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.drop_duplicates.html)
 
 ```python run
 import pandas as pd

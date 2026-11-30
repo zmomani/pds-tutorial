@@ -4,7 +4,7 @@
 
 At the end of each semester the Registration Department sends every faculty a CSV file of marks. Loading them one after another means each file waits for the previous one, although the computer has several CPU cores sitting idle and most of the time is spent waiting for the disk or the network. This lesson is about doing several things **at once**: when that helps, when it does not, and how to do it safely in Python.
 
-> **About this lesson.** It follows the Week 6 lecture slides section by section, using their examples, with explanation, diagrams and timing experiments added; threads, `concurrent.futures`, `Queue` and `Lock` also come from the course's threading notebook. Boxes marked **Side note** show where current Python differs from a slide, and boxes marked **Beyond the slides** add a short extra, each with a link for further reading.
+> **About this lesson.** It follows the Week 6 lecture slides section by section, using their examples, with explanation, diagrams and timing experiments added; threads, `concurrent.futures`, `Queue` and `Lock` also come from the course's threading notebook. Under the code, **Why** gives the reason for a choice, **Look out** warns of a common mistake, and **Old vs new** shows where the slides' form differs from current Python. **Side note** corrects a claim on a slide, and **Beyond the slides** adds a short extra, each with a link.
 >
 > **Two kinds of code box.** A browser cannot start threads or processes, so most examples here are marked **Colab**: each opens as its own Google Colab notebook (Linux, Python 3.12), which first writes the helper file `workers.py` and the course data next to it, so the snippet runs on its own. The few boxes with **▶ Try it** need no concurrency and run here in the browser, as in the other lessons. The same material also exists as Codespaces notebooks: [week06-parallelism](https://github.com/zmomani/pds-606315/tree/main/week06-parallelism).
 >
@@ -28,14 +28,11 @@ The first thing to check is how many cores you have (slide 7):
 
 ```python colab
 import multiprocessing
-print(multiprocessing.cpu_count())
 
-import os
-n_cores = getattr(os, "process_cpu_count", os.cpu_count)()   # usable cores; process_cpu_count is new in 3.13
-print(n_cores)
+print(multiprocessing.cpu_count())
 ```
 
-> **Side note: counting usable cores.** The slide says `multiprocessing.cpu_count()`. That counts every core in the machine, and a program may be allowed to use fewer (in containers and on shared servers). Current Python (3.13+) has `os.process_cpu_count()`, which counts the cores this process can actually use, and pools now use it as their default; the second half of the box works on every version. Read more: [What's new in Python 3.13](https://docs.python.org/whatsnew/3.13.html).
+> **Old vs new.** Older code and the slides write `multiprocessing.cpu_count()`, which counts every core in the machine; Python 3.13 and later also have `os.process_cpu_count()`, because a program may be allowed fewer cores than the machine has (in containers and on shared servers), and pools now use it as their default size. Colab runs Python 3.12, so the box keeps the slide's call. [Read more](https://docs.python.org/whatsnew/3.13.html)
 
 The `multiprocessing` module has four kinds of building blocks (slide 7), and this lesson uses all of them.
 
@@ -88,7 +85,7 @@ import time
 
 def print_numbers():
     for i in range(5):
-        time.sleep(0.5)          # the course notebook uses 2 s; shortened here
+        time.sleep(0.5)
         print(f"Number: {i}")
 
 def print_letter():
@@ -96,16 +93,18 @@ def print_letter():
         time.sleep(0.5)
         print(f"Letter: {letter}")
 
-t1 = threading.Thread(target=print_numbers)    # create the threads
+t1 = threading.Thread(target=print_numbers)    # create
 t2 = threading.Thread(target=print_letter)
 
 t = time.time()
-t1.start()                                     # start them
+t1.start()                                     # start
 t2.start()
-t1.join()                                      # wait for both to finish
+t1.join()                                      # wait
 t2.join()
-print(f"finished in {time.time() - t:.1f} s   (one after the other would take about 5 s)")
+print(f"finished in {time.time() - t:.1f} s")
 ```
+
+> **Why.** The course notebook sleeps for 2 s per step; the boxes in this lesson use shorter sleeps so that they finish quickly. The pattern is the same.
 
 The output interleaves, and the total is about half of the 5 s that one after the other would need: while one thread sleeps, the other runs. Threads need no special set-up: functions defined in the notebook work as they are, because a thread lives in the same process and sees the same memory.
 
@@ -203,8 +202,8 @@ import math
 import pickle
 
 data = pickle.dumps(math.sqrt)
-print(data)                         # contains only the names 'math' and 'sqrt', not the code
-print(pickle.loads(data)(16))       # unpickled by importing math and looking up sqrt
+print(data)
+print(pickle.loads(data)(16))
 try:
     pickle.dumps(lambda x: x * 2)
 except Exception as err:
@@ -243,7 +242,6 @@ def count_numbers(nums):
 
 ```python colab
 import multiprocessing
-import time
 from workers import count_numbers
 
 if __name__ == "__main__":
@@ -282,11 +280,11 @@ if __name__ == "__main__":
 
 A child process gets its **own copy** of the data. Changing a variable in the child does not change the parent's variable: they are separate kitchens.
 
-> **Predict first.** The child appends 99 to `values`. What does the parent print afterwards?
+> **Predict first.** `workers.append_to_list(values, x)` appends `x` to the list and prints it. The child appends 99 to `values`. What does the parent print afterwards?
 
 ```python colab
 import multiprocessing
-import workers          # append_to_list(values, x): appends x and prints the child's list
+import workers
 
 values = [1, 2, 3]
 p = multiprocessing.Process(target=workers.append_to_list, args=(values, 99))
@@ -294,16 +292,16 @@ p.start(); p.join()
 print("in the parent:", values)
 ```
 
-The parent's list is unchanged. To get data **back** from a child, send it through the hatch between the kitchens: a `multiprocessing.Queue` (slide 7). The child calls `queue.put(item)`; the parent calls `queue.get()`, which waits until an item arrives.
+The parent's list is unchanged. To get data **back** from a child, send it through the hatch between the kitchens: a `multiprocessing.Queue` (slide 7). The child calls `queue.put(item)`; the parent calls `queue.get()`, which waits until an item arrives. Here each child runs `workers.square_to_queue(n, queue)`, which puts the pair `(n, n * n)` into the queue.
 
 ```python colab
 import multiprocessing
-import workers          # square_to_queue(n, queue): puts (n, n * n) into the queue
+import workers
 
 q = multiprocessing.Queue()
 procs = [multiprocessing.Process(target=workers.square_to_queue, args=(n, q)) for n in [2, 3, 4]]
 for p in procs: p.start()
-results = [q.get() for _ in procs]       # one item per process, in finishing order
+results = [q.get() for _ in procs]       # one item per process
 for p in procs: p.join()
 print(sorted(results))
 ```
@@ -486,14 +484,13 @@ Forgetting `close()` and `join()` is easy. A `with` block cleans the pool up for
 
 ```python colab
 import multiprocessing
-from workers import count_total_quiet          # count_total without the printing
+from workers import count_total_quiet
 
 if __name__ == "__main__":
     with multiprocessing.Pool(processes=2) as pool:
         r1 = pool.apply_async(count_total_quiet, args=(3,))
         r2 = pool.apply_async(count_total_quiet, args=(4,))
-        print(r1.get(), r2.get())        # collect the results INSIDE the block
-    # the pool is cleaned up here
+        print(r1.get(), r2.get())        # inside the block
 ```
 
 > **Side note: what the `with` block really does.** The slides say the context manager gives "automatic close & join". Current Python's `Pool.__exit__` calls **`terminate()`**: it stops the workers at once, finished or not. The slides' example is safe only because it calls `.get()` inside the block. Ask for a result after the block and that task has been killed: the next box waits 2 seconds and gives up. Rule: **collect every result inside the `with` block.** Read more: [multiprocessing.pool.Pool](https://docs.python.org/3/library/multiprocessing.html#multiprocessing.pool.Pool).
@@ -503,7 +500,6 @@ import multiprocessing, time
 
 with multiprocessing.Pool(processes=2) as pool:
     late = pool.apply_async(time.sleep, args=(1,))     # a 1-second task
-# the block has ended: the pool was terminated before the task finished
 try:
     late.get(timeout=2)
 except multiprocessing.TimeoutError:
@@ -523,18 +519,20 @@ except multiprocessing.TimeoutError:
 import multiprocessing
 from workers import square, power, whoami
 
-with multiprocessing.Pool(processes=4) as pool:      # the slide's value; on a 2-core machine, 2 is enough
+with multiprocessing.Pool(processes=4) as pool:
     results = pool.map(square, [1, 2, 3, 4, 5, 6, 7, 8])
     print(results)
 
     pending = pool.map_async(square, range(5))
     print("map_async:", pending.get())
 
-    print("starmap:", pool.starmap(power, [(2, 3), (3, 2), (10, 4)]))   # power(2, 3), power(3, 2), ...
+    print("starmap:", pool.starmap(power, [(2, 3), (3, 2), (10, 4)]))   # power(2, 3), ...
 
     for value, worker in pool.imap(whoami, range(4)):
         print("imap:", value, "handled by", worker)
 ```
+
+> **Look out.** `processes=4` is the slide's value. More workers than cores only add overhead (slide 15), so on a 2-core Colab machine `processes=2` is enough.
 
 The results of `map` always come back **in the order of the input**, whichever worker finished first.
 
@@ -609,7 +607,7 @@ from concurrent.futures import ThreadPoolExecutor
 import time
 
 def print_number(number):
-    time.sleep(0.3)                       # the course notebook uses 1 s; shortened here
+    time.sleep(0.3)
     return f"Number: {number}"
 
 numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 1, 2, 3]
@@ -647,8 +645,8 @@ import workers
 numbers = [5000, 6000, 700, 8000]
 t = time.time()
 with ProcessPoolExecutor(max_workers=2) as executor:
-    futures = [executor.submit(workers.factorial_digits, n) for n in numbers]   # submit = apply_async
-    digits = [f.result() for f in futures]                                       # result = get
+    futures = [executor.submit(workers.factorial_digits, n) for n in numbers]
+    digits = [f.result() for f in futures]
 print(dict(zip(numbers, digits)), f"in {time.time() - t:.2f} s")
 ```
 
@@ -659,7 +657,7 @@ from concurrent.futures import ProcessPoolExecutor
 import time
 import workers
 
-N = [5_000_000] * 4                       # workers.cpu_task: pure-Python arithmetic
+N = [5_000_000] * 4
 t0 = time.perf_counter(); seq = [workers.cpu_task(n) for n in N]; s = time.perf_counter() - t0
 t0 = time.perf_counter()
 with ProcessPoolExecutor(max_workers=2) as ex:
@@ -678,10 +676,10 @@ import workers
 
 with ProcessPoolExecutor(max_workers=2) as ex:
     futures = {ex.submit(workers.reciprocal, x): x for x in [4, 0, 2]}
-    for fut in as_completed(futures):            # in finishing order, not input order
+    for fut in as_completed(futures):            # in finishing order
         x = futures[fut]
         try:
-            print(x, "->", fut.result())         # re-raises the worker's exception here
+            print(x, "->", fut.result())
         except ZeroDivisionError as err:
             print(x, "-> failed:", err)
 ```
@@ -806,7 +804,7 @@ print("items left:", tasks.qsize())
 ```
 
 :::exercise id=t2 title="A consumer that stops at the sentinel"
-`drain(tasks)` takes items from the `queue.Queue` `tasks` one at a time and returns a list of the items **upper-cased**, stopping at the first `None`. Items placed after the sentinel belong to another consumer: leave them in the queue.
+`drain(tasks)` takes items from the `queue.Queue` `tasks` one at a time and returns a list of the items **upper-cased**, stopping at the first `None`. Items placed after the sentinel belong to another consumer: leave them in the queue. The starter's `Queue` raises an error when `get()` is called on an empty queue; in the browser a plain queue would wait for ever and freeze the page.
 
 ```python
 import queue
@@ -816,7 +814,7 @@ def drain(tasks):
     ...
     return results
 
-class Queue(queue.Queue):          # in the browser, get() on an empty queue would wait forever
+class Queue(queue.Queue):
     def get(self, block=True, timeout=None):
         if self.empty():
             raise AssertionError("get() on an empty queue would wait forever: stop at the first None")
@@ -830,7 +828,7 @@ print(drain(q), "| left:", q.qsize())
 
 ```python check
 import queue
-class Queue(queue.Queue):          # in the browser, get() on an empty queue would wait forever
+class Queue(queue.Queue):
     def get(self, block=True, timeout=None):
         if self.empty():
             raise AssertionError("get() on an empty queue would wait forever: stop at the first None")
@@ -855,7 +853,7 @@ import queue, threading
 import pandas as pd
 import workers
 
-paths = workers.make_student_files("data", n_files=4)     # data/week06/students1.csv ... students4.csv
+paths = workers.make_student_files("data", n_files=4)
 
 tasks, results = queue.Queue(), queue.Queue()
 
@@ -876,6 +874,8 @@ for t in readers: t.join()
 while not results.empty():
     print(results.get())
 ```
+
+> **Look out.** Online you will see `threading.Thread(target=f, daemon=True)` for workers that never stop. A daemon thread is killed abruptly when the program ends, so its work may be lost; stop workers explicitly, as here. [Read more](https://docs.python.org/3/library/threading.html#threading.Thread.daemon)
 
 `queue.Queue` is for threads; `multiprocessing.Queue` (Section 5.2) is the version for processes. Both have `put()` and `get()`. Read more: [threading](https://docs.python.org/3/library/threading.html) and [queue](https://docs.python.org/3/library/queue.html).
 
@@ -966,7 +966,7 @@ The syllabus task for this week is to **parallelise a data loading task**. The c
 ```python
 def read_student(filename):
     """Slide 14 as written: read one row at a time and grow a DataFrame."""
-    import pandas as pd      # imported here so that starting a worker process stays fast
+    import pandas as pd
     students = pd.DataFrame()
     df = pd.read_csv(filename, chunksize=1)
     for d in df:
@@ -974,13 +974,15 @@ def read_student(filename):
     return students
 ```
 
+> **Why.** `workers.py` imports Pandas inside this function, not at the top of the file, so that starting a worker process that does not need Pandas stays fast.
+
 ```python colab
 import multiprocessing
 import pandas as pd
 import workers
 from workers import read_student
 
-paths = workers.make_student_files("data", n_files=4)     # data/week06/students1.csv ... students4.csv
+paths = workers.make_student_files("data", n_files=4)
 for p in paths:
     print(p, sum(1 for _ in open(p)) - 1, "rows")
 
@@ -997,7 +999,7 @@ if __name__ == "__main__":
 
 Two processes read two files at the same time, and `pd.concat` combines the results once both have finished.
 
-> **Side note: reading row by row.** The slide reads with `chunksize=1` and grows the DataFrame with `pd.concat` once per row, and itself notes that this is slow. Current Pandas reads a whole file in one fast call, `pd.read_csv(path)`; for files too big for memory, use a large `chunksize` (such as 100 000), collect the chunks in a list, and call `pd.concat` **once**. Read more: [pandas.read_csv](https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html).
+> **Side note: reading row by row.** The slide reads with `chunksize=1` and grows the DataFrame with `pd.concat` once per row; current code uses `pd.read_csv(path)` for the whole file because it is far faster, as the slide itself notes. For files too big for memory, use a large `chunksize` (such as 100 000), collect the chunks in a list, and call `pd.concat` **once**. Read more: [pandas.read_csv](https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html).
 
 The modern version, for any number of files, is one `map` call; it is compared here with a plain loop and with threads:
 

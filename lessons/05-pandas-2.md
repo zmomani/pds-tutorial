@@ -4,7 +4,7 @@
 
 Last week ended with one clean table. Real questions are rarely about one row: *Which major has the highest average GPA? Which students have no grade yet? How did sales change from month to month?* Answering them means **grouping** rows, **filtering** whole groups, **combining** tables, working with **dates and durations**, storing repeated labels efficiently as **categories**, **plotting** the results and **saving** them. This lesson covers all of these and ends with the structure your Project Stage 1 notebook should follow.
 
-> **About this lesson.** It follows sections 14 to 23 of the Pandas lecture slides, in the same order: GroupBy, filtering, merging and joining, concatenation, time series and dates, Timedelta, categorical data, visualisation, IO tools, the summary and the mini project. The examples are the slides' own, with explanation, diagrams and practice added. Boxes marked **Side note** correct a slide whose code is out of date for current Pandas, and boxes marked **Beyond the slides** add a syllabus topic or pitfall the slides do not cover (pivot tables, converting and resampling dates, fixing types while reading); each ends with a link for further reading.
+> **About this lesson.** It follows sections 14 to 23 of the Pandas lecture slides, in the same order: GroupBy, filtering, merging and joining, concatenation, time series and dates, Timedelta, categorical data, visualisation, IO tools, the summary and the mini project. The examples are the slides' own, with explanation, diagrams and practice added. Under the code, **Why** gives the reason for a choice, **Look out** warns of a common mistake, and **Old vs new** shows where the slides' form differs from current Pandas, with a link. Boxes marked **Beyond the slides** add a syllabus topic the slides do not cover (pivot tables, converting and resampling dates, fixing types while reading).
 >
 > **Helper notes.** Words in the code with a dotted underline have a short note. Hover over one (or tap it) to read what it does. A table that is the **last line** of an example is shown as a formatted table in the Output panel, and plots appear as images.
 
@@ -67,7 +67,9 @@ Major_Groups.agg({'GPA': 'mean', 'Age': 'max', 'Rank': 'min'}).round(2)   # a fu
 
 With a **dictionary**, each column gets its own function: here the mean GPA, the oldest age and the best (lowest) rank in each major.
 
-> **Side note: NumPy functions in `agg`.** The slide says `.agg(np.mean)`, `.agg(np.size)` and `.agg([np.sum, np.mean, np.std])`. Pandas 2.2 (this browser) warns about these; current Pandas (3.0) passes them straight to NumPy with **no warning**, so `agg(np.std)` now gives the population standard deviation and different numbers (CIS: 0.514 instead of 0.575). Pass the names as strings, `'sum'`, `'mean'`, `'std'`, and use `.size()` for group sizes, as above. Read more: [Group by: split-apply-combine](https://pandas.pydata.org/docs/user_guide/groupby.html).
+> **Beyond the slides: naming the results.** `Major_Groups.agg(mean_gpa=('GPA', 'mean'), students=('Name', 'size'))` does the same and names each result column: `new_name=(column, function)`. [Read more](https://pandas.pydata.org/docs/user_guide/groupby.html)
+
+> **Old vs new.** The slides write `.agg(np.mean)`, `.agg(np.size)` and `.agg([np.sum, np.mean, np.std])`; current Pandas uses the names as strings, `'mean'`, `['sum', 'mean', 'std']`, and `.size()`, because NumPy functions are now passed through unchanged: `agg(np.std)` gives the *population* standard deviation in Pandas 3 (CIS: 0.514 instead of 0.575) with no warning. [Read more](https://pandas.pydata.org/docs/user_guide/groupby.html)
 
 > **Look out.** Choose the column before aggregating: `df.groupby('Major').mean()` tries to average the `Name` column too and raises `TypeError`.
 
@@ -487,9 +489,9 @@ print(pd.date_range('2020-01-01', periods=3, freq='h'))       # hourly
 | `'min'` | every minute |
 | `'s'` | every second |
 
-> **Side note: frequency codes.** The slide says `'M'` = month end, `'H'` = hourly, `'T'` = minute and `'S'` = second. Current Pandas uses `'ME'`, `'h'`, `'min'` and `'s'`, and likewise `'YE'` for `'Y'`/`'A'` and `'QE'` for `'Q'`. The old spellings warn in Pandas 2.2 and raise `ValueError` in Pandas 3, in `date_range` and in `resample` alike; the new ones need Pandas 2.2 or newer (check `pd.__version__`). Read more: [Time series, section "Offset aliases"](https://pandas.pydata.org/docs/user_guide/timeseries.html).
+> **Old vs new.** The slides write `'M'`, `'H'`, `'T'` and `'S'`; current Pandas (2.2 and later) uses `'ME'`, `'h'`, `'min'` and `'s'` (and `'YE'`, `'QE'` for year and quarter ends) because the old codes were renamed: they warn in Pandas 2.2 and raise `ValueError` in Pandas 3, in `date_range` and `resample` alike. [Read more](https://pandas.pydata.org/docs/user_guide/timeseries.html)
 
-> **Beyond the slides: dates in a real file.** A date read from a CSV file is **text** until you convert it with `pd.to_datetime`. After that, the `.dt` accessor gives its parts (`.dt.month`, `.dt.day_name()`), and with the dates as the index, `resample('ME')` groups the rows by month, like a `groupby` for time. Dates written day first, as in `25/04/2025`, need `pd.to_datetime(s, dayfirst=True)` (or `format="%d/%m/%Y"`); otherwise Pandas reads month first and fails or, when every day is 12 or less, silently swaps day and month. **Read more:** [Working with Time Series](https://jakevdp.github.io/PythonDataScienceHandbook/03.11-working-with-time-series.html) (textbook); [Time series](https://pandas.pydata.org/docs/user_guide/timeseries.html) (Pandas user guide)
+> **Beyond the slides: dates in a real file.** A date read from a CSV file is **text** until you convert it with `pd.to_datetime`. Then `.dt` gives its parts (`.dt.month`, `.dt.day_name()`), and with the dates as the index, `resample('ME')` groups rows by month, like a `groupby` for time. Dates written day first, such as `25/04/2025`, need `dayfirst=True` (or `format="%d/%m/%Y"`), or day and month may be swapped silently. [Read more](https://pandas.pydata.org/docs/user_guide/timeseries.html)
 
 ```python run
 import pandas as pd
@@ -568,7 +570,9 @@ print(df.dtypes)
 | datetime − timedelta | datetime |
 | datetime − datetime | timedelta |
 
-> **Side note: the minute unit.** The slide says `pd.Timedelta(30, unit='T')`. Current Pandas has removed `'T'` (it warns in 2.2 and fails in 3): write `unit='min'`. The other units are `'D'` (days), `'h'` (hours), `'s'` (seconds), `'ms'` (milliseconds) and `'us'` (microseconds). Read more: [Time deltas](https://pandas.pydata.org/docs/user_guide/timedeltas.html).
+> **Look out.** The `[ns]` or `[us]` after `datetime64` and `timedelta64` in `dtypes` is the precision (nanoseconds or microseconds). It differs between Pandas versions and does not matter here. [Read more](https://pandas.pydata.org/docs/whatsnew/v3.0.0.html)
+
+> **Old vs new.** The slides write `pd.Timedelta(30, unit='T')`; current Pandas uses `unit='min'` because `'T'` was removed (a warning in 2.2, an error in 3). The other units are `'D'`, `'h'`, `'s'`, `'ms'` and `'us'`. [Read more](https://pandas.pydata.org/docs/user_guide/timedeltas.html)
 
 :::challenge title="What type comes out?"
 `start` and `end` are dates (`datetime64`), and `week = pd.Timedelta(days=7)`. What is the type of each result?
@@ -679,12 +683,14 @@ sizes = pd.Series(['medium', 'large', 'small', 'medium'])
 order = pd.CategoricalDtype(['small', 'medium', 'large'], ordered=True)
 sizes = sizes.astype(order)
 
-print(sizes.sort_values().tolist())        # small, medium, medium, large (alphabet would put large first)
+print(sizes.sort_values().tolist())
 print((sizes > 'small').tolist())          # comparisons use the order
 print(sizes.max())
 ```
 
-> **Side note: values outside the list.** The slide says that in `pd.Categorical(['a', 'b', 'c', 'a', 'b', 'c', 'd'], categories=['c', 'b', 'a'], ordered=True)` the `'d'` "becomes NaN". Pandas 2.2 (this browser) does that silently; current Pandas (3.0) warns (`Pandas4Warning`), and a future version will raise an error. Check first with `s.isin(categories)`; if you really want such values to become missing, say so explicitly: `s.where(s.isin(categories)).astype(order)`. Read more: [Categorical data](https://pandas.pydata.org/docs/user_guide/categorical.html).
+> **Why.** The values are sorted by the order you gave: small, medium, medium, large. Alphabetical order would put `large` first.
+
+> **Old vs new.** The slides build `pd.Categorical([... 'd'], categories=['c', 'b', 'a'])` and let the unlisted `'d'` become `NaN`; current Pandas uses an explicit step, `s.where(s.isin(categories)).astype(order)`, because the silent conversion (still silent in Pandas 2.2) now warns in Pandas 3 and will become an error. [Read more](https://pandas.pydata.org/docs/user_guide/categorical.html)
 
 :::exercise id=q6 title="Sizes in their natural order"
 Complete `size_order(s)` so that it returns the Series `s` of T-shirt sizes converted to an **ordered** categorical with the order `S < M < L < XL`, and **sorted** from smallest to largest.
@@ -718,12 +724,12 @@ assert r.tolist() == ["S", "S", "M", "L", "L", "XL"], f"sort by the size order, 
 Every DataFrame and Series has a `.plot` attribute that draws with **Matplotlib**. The default is a line plot; `df.plot.<kind>()` chooses another kind. The slides' example: two columns of random integers over ten days.
 
 ```python run
+import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
-from numpy import random
 
-random.seed(1)
-df = pd.DataFrame(random.randint(1, 100, size=(10, 2)),
+np.random.seed(1)
+df = pd.DataFrame(np.random.randint(1, 100, size=(10, 2)),
                   index=pd.date_range('1/1/2020', periods=10),
                   columns=['A', 'B'])
 
@@ -732,13 +738,15 @@ df.plot.bar(stacked=True, title="stacked bars: composition")
 plt.show()
 ```
 
+> **Old vs new.** The slides write `np.random.randint(1, 100, size=(10, 2))`, which still works; with a generator it is `rng.integers(1, 100, size=(10, 2))` (lesson 03). [Read more](https://numpy.org/doc/stable/reference/random/generator.html)
+
 ```python run
+import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
-from numpy import random
 
-random.seed(1)
-df = pd.DataFrame(random.randint(1, 100, size=(10, 2)),
+np.random.seed(1)
+df = pd.DataFrame(np.random.randint(1, 100, size=(10, 2)),
                   index=pd.date_range('1/1/2020', periods=10),
                   columns=['A', 'B'])
 
@@ -777,7 +785,7 @@ plt.xlabel("GPA")
 plt.show()
 ```
 
-> **Look out.** Pandas plotting is a thin wrapper around Matplotlib, so all Matplotlib functions (`plt.xlabel`, `plt.title`, `plt.savefig`) work on the result. In a script, call `plt.show()` to display the figure; in Jupyter, plots appear automatically (older notebooks write `%matplotlib inline` for this). For publication-quality or interactive plots, Seaborn and Plotly build on the same ideas.
+> **Look out.** Pandas plotting is a thin wrapper around Matplotlib, so every Matplotlib function (`plt.xlabel`, `plt.title`, `plt.savefig`) works on the result. In a script, call `plt.show()` to display the figure; in a notebook, plots appear by themselves. In older notebooks you will see `%matplotlib inline` for this. For publication-quality or interactive plots, Seaborn and Plotly build on the same ideas.
 
 **Read more:** [Chart visualization](https://pandas.pydata.org/docs/user_guide/visualization.html) (Pandas user guide)
 
@@ -794,16 +802,12 @@ import numpy as np
 df = pd.read_csv("data/students1.csv")
 print(df.columns.tolist())
 
-df = pd.read_csv("data/students1.csv", header=0,                        # row 0 holds the old names...
-                 names=['name', 'major', 'age', 'year', 'gpa', 'rank'])  # ...replace them with these
+df = pd.read_csv("data/students1.csv", header=0,                         # row 0 holds the file's own names
+                 names=['name', 'major', 'age', 'year', 'gpa', 'rank'],  # use these instead
+                 dtype={'gpa': np.float64})                              # force a column's type
 print(df.columns.tolist())
 
-df = pd.read_csv("data/students1.csv", header=0,
-                 names=['name', 'major', 'age', 'year', 'gpa', 'rank'],
-                 dtype={'gpa': np.float64})                              # force a column's type
-
-# old (slides): df.major = major_cat
-df['major'] = pd.Categorical(df['major'], categories=pd.unique(df['major']))   # categories in order of appearance
+df['major'] = pd.Categorical(df['major'], categories=pd.unique(df['major']))
 print(df.dtypes)
 ```
 
@@ -828,11 +832,11 @@ print(by_name.loc['Hiba Khalil', 'GPA'])
 | `na_values` | extra text to read as missing, such as `["unknown"]` |
 | `parse_dates` | columns to read as dates |
 
-> **Side note: assigning a column.** The slide says `df.major = major_cat`. That works only because `major` already exists; `df.major_code = …` with a new name creates a Python attribute, **not** a column (Pandas only prints a `UserWarning`). Always write `df['col'] = …`, as above. Read more: [Indexing and selecting data](https://pandas.pydata.org/docs/user_guide/indexing.html).
+> **Look out.** `df.major = …` (the slide's form) works only for a column that already exists; `df.major_code = …` creates a Python attribute, not a column. Write `df['major'] = …`. [Read more](https://pandas.pydata.org/docs/user_guide/indexing.html)
 
 > **Look out.** Always check `df.dtypes` after reading a file. A number column read as text, or a date read as text, gives wrong or failing calculations later, often without an error message.
 
-> **Beyond the slides: fixing types while reading.** Most type surprises can be fixed in the `read_csv` call itself. `na_values=["unknown"]` turns a marker word into `NaN`, so the column is numeric straight away; `dtype={"Year": "Int64"}` keeps whole numbers whole even with gaps (shown as `<NA>`); `parse_dates=["date"]` reads dates as dates. For IDs and codes with leading zeros, use `dtype={"student_id": str}`. Read more: [pandas.read_csv](https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html).
+> **Beyond the slides: fixing types while reading.** Most type surprises can be fixed in the `read_csv` call: `na_values=["unknown"]` turns a marker word into `NaN`, `dtype={"Year": "Int64"}` keeps whole numbers whole even with gaps, and `parse_dates=["date"]` reads dates as dates. For IDs with leading zeros, use `dtype={"student_id": str}`. [Read more](https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html)
 
 ```python run
 import pandas as pd
@@ -852,13 +856,15 @@ import pandas as pd
 
 df = pd.read_csv("data/students1.csv").head(3)
 
-text = df.to_csv(index=False)        # what df.to_csv("output.csv", index=False) would write
+text = df.to_csv(index=False)        # the text a file would contain
 print(text)
-print(df.to_json(orient="records"))  # one {...} per row; the slides' default (orient="columns") nests by column
+print(df.to_json(orient="records"))  # one {...} per row
 
-back = pd.read_csv(io.StringIO(text))       # read the text back, as if from a file
-print(back.equals(df))                      # True: nothing was lost
+back = pd.read_csv(io.StringIO(text))       # read the text back
+print(back.equals(df))                      # True
 ```
+
+> **Why.** `orient="records"` writes one object per row, the shape other programs expect; the default nests the data by column. Lesson 07 covers the options.
 
 The slides also show `df.to_excel("output.xlsx", index=False)`. It works on your own computer once the `openpyxl` package is installed (`pip install openpyxl`); it is not run in this browser tutorial.
 
@@ -880,7 +886,7 @@ df.to_excel("output.xlsx", index=False)    # needs: pip install openpyxl
 
 ## 10 · Beyond the slides: pivot tables
 
-> **Beyond the slides: pivot tables.** The course syllabus lists pivot tables, which the slides mention only as "reshaping and pivoting". A pivot table is a grouping by **two** columns shown as a grid: one key down the rows (`index=`), the other across the columns (`columns=`), and a summary of the matching rows in each cell (`aggfunc=`). `sales.pivot_table(values='revenue', index='city', columns='product', aggfunc='sum')` gives the same grid as `sales.groupby(['city', 'product'])['revenue'].sum().unstack()`, in a form that says directly what goes where. The default `aggfunc` is the **mean**, so write `aggfunc='sum'` for totals and counts. **Read more:** [Pivot Tables](https://jakevdp.github.io/PythonDataScienceHandbook/03.09-pivot-tables.html) (textbook); [Reshaping and pivot tables](https://pandas.pydata.org/docs/user_guide/reshaping.html) (Pandas user guide)
+> **Beyond the slides: pivot tables.** A pivot table is a grouping by **two** columns shown as a grid: one key down the rows (`index=`), the other across the columns (`columns=`), and a summary in each cell (`aggfunc=`). `sales.pivot_table(values='revenue', index='city', columns='product', aggfunc='sum')` gives the same grid as `sales.groupby(['city', 'product'])['revenue'].sum().unstack()`. The default `aggfunc` is the **mean**, so write `aggfunc='sum'` for totals. [Read more](https://jakevdp.github.io/PythonDataScienceHandbook/03.09-pivot-tables.html)
 
 ![A long table with one row per city and product is turned into a wide grid with one row per city and one column per product.](figures/pivot.svg)
 
@@ -923,31 +929,9 @@ assert r.loc["Irbid", "Phone"] == 0, "Irbid sold no phones: show 0 (fill_value=0
 ```
 :::
 
-## 11 · Summary and key takeaways
+## 11 · Mini project and Project Stage 1
 
-The slides close the Pandas unit with this overview of both weeks.
-
-| Area | What you can now do |
-|---|---|
-| Foundations | create Series and DataFrames; access, inspect and describe them |
-| Statistics | descriptive statistics, correlation, covariance, ranking, `value_counts()` |
-| Data cleaning | detect (`isnull`), fill (`fillna`), drop (`dropna`) and replace missing values |
-| GroupBy | split-apply-combine: aggregation, transformation, filtration |
-| Combining data | `merge()` for SQL-like joins, `concat()` for stacking |
-| Time and categories | `datetime`, `date_range`, Timedelta arithmetic, categorical data |
-| Visualisation | line, bar, scatter, pie, box, area and histogram via `df.plot` |
-| IO tools | read and write CSV, Excel, JSON, SQL, Parquet and more |
-
-The slides' key takeaways that are not repeated in this lesson's Summary below:
-
-- Pandas is built on NumPy; use vectorised operations instead of Python `for` loops.
-- Master `loc` (labels) and `iloc` (positions): they are the gateway to selecting data.
-- Handle missing data early: detect with `isnull()`, then `fillna()`, `dropna()` or `replace()`.
-- Practise on real datasets, for example from Kaggle or the UCI repository.
-
-## 12 · Mini project and Project Stage 1
-
-### 12.1 · The slides' mini project
+### 11.1 · The slides' mini project
 
 The slides end with a project that uses everything from the two weeks: choose a real dataset and analyse it in five steps.
 
@@ -959,7 +943,7 @@ The slides end with a project that uses everything from the two weeks: choose a 
 | 4 · Visualise | `plot.bar()`, `plot.scatter()`, `plot.box()`, `plot.hist()`, `plot.pie()` |
 | 5 · Report | findings, key insights, patterns, recommendations |
 
-### 12.2 · Project Stage 1: the EDA deliverable
+### 11.2 · Project Stage 1: the EDA deliverable
 
 This is exactly the shape of **Project Stage 1**, due at the end of Week 5: a short **proposal** (your dataset, its source, and the questions you want to answer) and a **working exploratory data analysis (EDA) notebook**. Your notebook should follow the five steps above, each with a sentence of commentary and the code that supports it. Here they are on the course dataset `students.csv`, a messier file than the class list: some GPAs are the word `unknown`, some majors have stray spaces, city names are spelled inconsistently and a few rows are duplicated.
 
@@ -978,7 +962,7 @@ print("duplicate rows:", raw.duplicated().sum())
 df = raw.copy()
 df["major"] = df["major"].str.strip()
 df["city"] = df["city"].str.title()
-df["gpa"] = pd.to_numeric(df["gpa"], errors="coerce")   # alternative: read_csv(..., na_values=["unknown"])
+df["gpa"] = pd.to_numeric(df["gpa"], errors="coerce")
 df = df.drop_duplicates().reset_index(drop=True)
 print(len(raw), "rows ->", len(df), "rows;", df["gpa"].isnull().sum(), "GPAs missing")
 
@@ -997,6 +981,21 @@ Step 5 is writing. A finding is a sentence with a number in it, for example: "Th
 
 ## Summary
 
+The slides close the Pandas unit with this overview of both weeks:
+
+| Area | What you can now do |
+|---|---|
+| Foundations | create Series and DataFrames; access, inspect and describe them |
+| Statistics | descriptive statistics, correlation, covariance, ranking, `value_counts()` |
+| Data cleaning | detect (`isnull`), fill (`fillna`), drop (`dropna`) and replace missing values |
+| GroupBy | split-apply-combine: aggregation, transformation, filtration |
+| Combining data | `merge()` for SQL-like joins, `concat()` for stacking |
+| Time and categories | `datetime`, `date_range`, Timedelta arithmetic, categorical data |
+| Visualisation | line, bar, scatter, pie, box, area and histogram via `df.plot` |
+| IO tools | read and write CSV, Excel, JSON, SQL, Parquet and more |
+
+The points to remember from this lesson:
+
 - `groupby` splits; then `agg` gives one row per group, `transform` one value per original row, and `filter` keeps or drops whole groups. Pass function names as strings (`'mean'`), use `.size()` for counts, and remember that rows with a missing key are left out unless `dropna=False`.
 - Filter rows with masks, `query()`, `isin()`, `.str` conditions, or GroupBy `filter`.
 - `pd.merge` joins on a key; `how` decides what happens to rows without a partner. Check key types, the row count and unmatched rows every time (`validate=`, `indicator=True`).
@@ -1007,4 +1006,5 @@ Step 5 is writing. A finding is a sentence with a number in it, for example: "Th
 - `df.plot` and `df.plot.<kind>()` draw with Matplotlib.
 - Check `dtypes` after every read (`na_values`, `dtype`, `parse_dates` fix most problems); create columns with `df['col'] = …`; write with `index=False`.
 - `pivot_table(..., aggfunc='sum')` is a two-key grouping shown as a grid; write `aggfunc` explicitly.
+- From the slides' takeaways for both weeks: prefer vectorised operations to loops, master `loc` and `iloc`, handle missing data early, and practise on real datasets (Kaggle, UCI).
 - Project Stage 1: load, clean, explore, visualise, report, in a notebook with a sentence for every step.

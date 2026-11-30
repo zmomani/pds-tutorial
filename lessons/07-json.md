@@ -4,9 +4,9 @@
 
 Your Project Stage 2 has to fetch data from an API or a file. Ask almost any web service for data (weather, countries, a university's course list) and what comes back is not a table and not a Python object: it is **text**, written in a format called JSON. This lesson is about that text: how to read it, how to turn it into Python dictionaries and lists, how to write it back, and how to move between JSON and a Pandas DataFrame, including the nested JSON that real APIs return.
 
-> **About this lesson.** It follows the Week 7 lecture slides ("Working with JSON Files") section by section: what JSON is, the `json` module, `dumps` and `dump`, `loads`, `load`, DataFrames to and from JSON, and JSON in the real world. The examples and values are the slides' own, with explanation, diagrams and practice added; the slides' five practice tasks are exercises or challenges here, and their self-assessment quiz is at the end. Boxes marked **Side note** show where current Python or Pandas differs from a slide, and boxes marked **Beyond the slides** add a short extra; both end with a link.
+> **About this lesson.** It follows the Week 7 lecture slides ("Working with JSON Files") section by section: what JSON is, the `json` module, `dumps` and `dump`, `loads`, `load`, DataFrames to and from JSON, and JSON in the real world. The examples and values are the slides' own, with explanation, diagrams and practice added; the slides' five practice tasks are exercises or challenges here, and their self-assessment quiz is at the end. Under the code, **Why** gives the reason for a choice, **Look out** warns of a common mistake, and **Old vs new** shows where the slides' form differs from current Python or Pandas; **Side note** corrects a claim on a slide, and **Beyond the slides** adds a short extra.
 >
-> **Running the code.** Everything runs here in the browser except one example that calls a live web API, which opens in Google Colab. Examples that write a file delete it again in their last line, so each one starts clean. Words in the code with a dotted underline have a short note: hover over one (or tap it).
+> **Running the code.** Everything runs here in the browser except two examples that call a live web API, which open in Google Colab. Examples that write a file delete it again in their last line, so each one starts clean. Words in the code with a dotted underline have a short note: hover over one (or tap it).
 
 ## 1 · What is JSON?
 
@@ -262,8 +262,8 @@ json.dump(student_data, filename)
 filename.close()
 
 with open("rama_data.json", encoding="utf-8") as f:
-    print(f.read())               # the file now holds this text
-os.remove("rama_data.json")       # tidy up
+    print(f.read())
+os.remove("rama_data.json")
 ```
 
 | | `json.dumps(obj)` | `json.dump(obj, file)` |
@@ -285,7 +285,7 @@ import json, os
 data = {"name": "Ahmad", "age": 20}
 
 # Pretty-print to file with indent
-with open("pretty.json", "w", encoding="utf-8") as f:   # the slide omits encoding; always give it
+with open("pretty.json", "w", encoding="utf-8") as f:
     json.dump(data, f, indent=4)
 
 # Sort keys and use separators
@@ -297,8 +297,8 @@ for name in ("pretty.json", "sorted.json"):
         print(f.read())
 
 city = {"city": "عمّان"}
-print(json.dumps(city))                       # non-ASCII characters are escaped by default
-print(json.dumps(city, ensure_ascii=False))   # keep them readable
+print(json.dumps(city))                       # escaped (the default)
+print(json.dumps(city, ensure_ascii=False))   # readable
 
 os.remove("pretty.json"); os.remove("sorted.json")
 ```
@@ -376,7 +376,7 @@ import json
 
 by_id = {1: "Ahmad", 2: "Sara", None: "unknown"}
 text = json.dumps(by_id)
-print(text)                      # the keys are now the strings "1", "2" and "null"
+print(text)                      # the keys are now strings
 
 back = json.loads(text)
 print(back)
@@ -440,7 +440,7 @@ print(data["name"])             # Rama Saed
 print(data["Friends"][0])       # {'name': 'Zain', 'hobbies': ['Shopping']}
 print(data["address"]["work"])  # amman
 
-print(data.get("email", "N/A")) # a key that is missing: no error, a default instead
+print(data.get("email", "N/A")) # missing key: the default
 ```
 
 | Pattern | Meaning |
@@ -511,29 +511,23 @@ print(student_data['address']['work'])  # amman
 ### 5.2 · Best practice: the `with` statement (slide 24)
 
 ```python
-# Without with (not recommended)
-f = open("data.json", "r", encoding="utf-8")
-data = json.load(f)
-f.close()  # Easy to forget!
-# If an error occurs before close(), the file stays open (a resource leak)
-
-# With with (recommended)
 with open("data.json", "r", encoding="utf-8") as f:
     data = json.load(f)
-# File auto-closed here, even if an error occurred inside the block
 ```
+
+> **Why.** The slide sets this against the form used in Section 5.1, `f = open(...)`, `data = json.load(f)`, `f.close()`, and marks that form "not recommended": `close()` is easy to forget, and if an error occurs before it the file stays open (a resource leak).
 
 Three reasons to use `with`: **automatic clean-up** (the file is closed when the block ends), **exception safety** (it is closed even after an error), and **cleaner code** (no explicit `close()`). The complete pattern for changing a JSON file is read, modify, write back:
 
 ```python run
 import json, os, shutil
 
-shutil.copyfile("data/rama_data.json", "rama_copy.json") # work on a copy of the file
+shutil.copyfile("data/rama_data.json", "rama_copy.json") # work on a copy
 
 with open("rama_copy.json", "r", encoding="utf-8") as f:  # 1. read
     data = json.load(f)
 
-data["GPA"] = 3.4                                         # 2. modify, as a normal dictionary
+data["GPA"] = 3.4                                         # 2. modify
 data["Friends"].append({"name": "Omar", "hobbies": ["Chess"]})
 
 with open("rama_copy.json", "w", encoding="utf-8") as f:  # 3. write back
@@ -667,7 +661,7 @@ students.to_json("students.json")
 with open("students.json", encoding="utf-8") as f:
     print(f.read())
 
-print(students.to_json(orient="records"))    # without a file name, to_json returns the text
+print(students.to_json(orient="records"))    # no file name: returns the text
 os.remove("students.json")
 ```
 
@@ -694,8 +688,8 @@ import pandas as pd
 
 df = pd.DataFrame({"name": ["Ahmad", "Sara"], "age": [20, 22], "gpa": [3.5, 3.8]})
 
-print(df.to_json(orient="records"))   # row-based: most common for APIs
-print(df.to_json(orient="columns"))   # the default: column-based
+print(df.to_json(orient="records"))   # row-based
+print(df.to_json(orient="columns"))   # column-based (the default)
 print(df.to_json(orient="index"))     # row labels as keys
 print(df.to_json(orient="records", lines=True))   # JSON Lines: one object per line
 ```
@@ -768,7 +762,7 @@ assert '\n        "Product"' in text, "use indent=4"
 import os
 import pandas as pd
 
-pd.read_csv("data/students5.csv").head(3).to_json("students.json", orient="records")   # the file to read
+pd.read_csv("data/students5.csv").head(3).to_json("students.json", orient="records")   # make the file
 
 # Read JSON file into DataFrame
 students = pd.read_json("students.json")
@@ -922,54 +916,56 @@ print(f"City: {data['address']['city']}")
 users_df = pd.read_json("data/users.json")
 print(users_df[['name', 'email', 'phone']].head())
 
-flat = pd.json_normalize(users)                         # address and company are nested objects
+flat = pd.json_normalize(users)                         # flatten the nested objects
 print(flat[['name', 'address.city', 'company.name']])
 ```
 
-The same against the live API, which opens in Colab. In the first half, the slide's code, `urlopen` sends the request, `response.read()` returns the JSON as bytes, and `json.loads` parses it. The second half fetches all users with the `requests` library: `requests.get(url, timeout=10)` sends the request, `raise_for_status()` stops on an error status such as 404, and `.json()` parses the response, ready for `pd.json_normalize`. The slide's one-line alternative, `pd.read_json(url)`, also works, but it has no timeout.
+The same against the live API, in two boxes that open in Colab. The first is the slide's code: `urlopen` sends the request, `response.read()` returns the JSON as bytes, and `json.loads` parses it. In the second, `requests.get` sends the request, `.json()` parses the response (it is `json.loads` on the response text), and `pd.json_normalize` flattens the list of users into a table. The slide's one-line alternative, `pd.read_json(url)`, also works, but it has no timeout.
 
 ```python colab
 import json
 import urllib.request
-import pandas as pd
-import requests
 
-# Fetch JSON data from a public API (the slide's way, with the standard library)
 url = "https://jsonplaceholder.typicode.com/users/1"
 try:
-    with urllib.request.urlopen(url, timeout=10) as response:   # urlopen raises HTTPError (an OSError) on a 404 or 500
+    with urllib.request.urlopen(url, timeout=10) as response:
         data = json.loads(response.read())
     print(f"Name: {data['name']}")
     print(f"Email: {data['email']}")
     print(f"City: {data['address']['city']}")
-except OSError as err:                       # no connection, or the server did not answer
+except OSError as err:
     print("Could not reach the API:", err)
+```
 
-# All users, with the requests library, into a DataFrame
-url_all = "https://jsonplaceholder.typicode.com/users"
+All users, with the `requests` library, into a DataFrame:
+
+```python colab
+import pandas as pd
+import requests
+
+url = "https://jsonplaceholder.typicode.com/users"
 try:
-    r = requests.get(url_all, timeout=10)    # give up after 10 s
-    r.raise_for_status()                     # stop on 404, 500, ...
-    users = r.json()                         # json.loads on the response text
-    users_df = pd.json_normalize(users)
-    print(users_df[['name', 'email', 'phone', 'address.city']].head())
+    r = requests.get(url, timeout=10)
+    r.raise_for_status()
+    users = r.json()
+    print(pd.json_normalize(users)[['name', 'email', 'phone', 'address.city']].head())
 except requests.RequestException as err:
     print("Could not reach the API:", err)
 ```
 
+> **Why.** `timeout=10` gives up after ten seconds; without it, a server that never answers leaves the program waiting for ever. `raise_for_status()` turns an error status such as 404 or 500 into an exception, so an error page is never parsed as if it were data. `urlopen` raises `HTTPError` on a 404 or 500 by itself.
+
+> **Beyond the slides: the `requests` library.** The slide uses the standard library's `urllib`. Most Python code calls APIs with the third-party `requests` library, as the second box does: `requests.get(url, timeout=10)`, `raise_for_status()`, `.json()`. Install it with `pip install requests` (Colab already has it). [Read more](https://requests.readthedocs.io/en/latest/user/quickstart/)
+
 Free APIs to practise on (slide 38): `jsonplaceholder.typicode.com` (testing), `openweathermap.org` (weather; needs a free API key) and `restcountries.com` (countries).
 
-> **Beyond the slides: the `requests` library.** Most Python code calls APIs with the third-party `requests` library rather than `urllib`, as the second half of the Colab example does; install it with `pip install requests` (Colab already has it). You will use it in the web-scraping weeks and can use it in Project Stage 2. Read more: [Requests: quickstart](https://requests.readthedocs.io/en/latest/user/quickstart/) and the test API itself, [JSONPlaceholder](https://jsonplaceholder.typicode.com/).
-
-> **Look out.** A network call can fail for reasons your code does not control: no connection, a slow server, a limit on the number of requests. Always set a `timeout`, catch the error, and check that the response has the keys you expect before you use them.
+> **Look out.** A network call can fail for reasons your code does not control: no connection, a slow server, a limit on the number of requests. Catch the error, as the `try` blocks do, and check that the response has the keys you expect before you use them.
 
 ### 8.2 · Validating JSON data (slide 39)
 
 Valid JSON is not the same as *correct data*. `{"age": "twenty"}` parses without complaint. Before you trust data from a file or an API, check that the required fields are there and have the right types.
 
 ```python run
-import json
-
 def validate_student(data):
     """Validate student JSON has required fields and correct types"""
     required = ["name", "age", "gpa", "major"]

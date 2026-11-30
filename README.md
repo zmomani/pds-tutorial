@@ -34,7 +34,7 @@ written for this course; each section links to the matching section of the textb
 **Slide-based lessons.** Lessons 04 and 05 follow the Pandas lecture slides section by section (sections 1–13 and
 14–23), using the slides' examples with added explanation, diagrams and exercises. Short boxes marked
 **Beyond the slides** add syllabus topics the slides do not cover (for example pivot tables), each with a link. Lesson 07 follows the JSON slide deck in the same way; its five practice slides are exercises or challenges,
-and the deck's self-assessment quiz closes the lesson. Its one live-API example opens in Colab.
+and the deck's self-assessment quiz closes the lesson. Its two live-API examples open in Colab.
 
 **🟢 Green light.** In lessons 01 and 02, a green light next to a heading marks material that follows the lecture
 slides (their examples are the slides' own, with added explanation).
