@@ -483,6 +483,11 @@ builtins.input = input
     const md = await (await fetch("lessons/" + lesson.file)).text();
     const { html, exercises, challenges } = parseLesson(md, lesson.id);
     el.content.innerHTML = html;
+    // a note whose bold lead-in starts with "Definition" is shown as a blue definition box
+    el.content.querySelectorAll("blockquote").forEach((bq) => {
+      const lead = bq.querySelector("p > strong:first-child");
+      if (lead && /^Definition\b/.test(lead.textContent.trim())) bq.classList.add("definition");
+    });
     exercises.forEach((ex) => {
       S.exercises[ex.id] = ex;
       const ph = el.content.querySelector(`[data-exercise="${ex.id}"]`);

@@ -22,6 +22,8 @@ Why data scientists care (slide 4):
 
 Typical uses: loading many CSV or JSON files, engineering features on large tables, training several models in a hyper-parameter search, scraping many pages, and preprocessing images.
 
+> **Definition: embarrassingly parallel.** A problem is embarrassingly parallel when its tasks can run to completion without exchanging information, and only their final results (if needed) are combined afterwards.
+
 The first thing to check is how many cores you have (slide 7):
 
 ```python colab
