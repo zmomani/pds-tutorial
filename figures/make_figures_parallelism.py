@@ -41,61 +41,61 @@ def svg_open(W, H, title, desc):
             f'orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="{NAVY}"/></marker></defs>')
 
 
-def cook(x, y, label, fill=BLUE_FILL, line=NAVY):
-    """A simple cook: a hat, a head and a body."""
-    return (f'<rect x="{x - 9}" y="{y - 30}" width="18" height="10" rx="3" fill="#ffffff" stroke="{line}" stroke-width="1.2"/>'
-            f'<circle cx="{x}" cy="{y - 12}" r="9" fill="{fill}" stroke="{line}" stroke-width="1.3"/>'
+def teller(x, y, label, fill=BLUE_FILL, line=NAVY):
+    """A simple teller: a head and a body behind a counter."""
+    return (f'<circle cx="{x}" cy="{y - 12}" r="9" fill="{fill}" stroke="{line}" stroke-width="1.3"/>'
             f'<path d="M{x - 15} {y + 22} Q{x} {y - 6} {x + 15} {y + 22} Z" fill="{fill}" stroke="{line}" stroke-width="1.3"/>'
             + text(x, y + 38, label, size=11.5, fill=INK))
 
 
-def knife(x, y, label="GIL"):
-    return (f'<rect x="{x}" y="{y}" width="30" height="7" rx="3" fill="#cfd6df" stroke="{MUTED}" stroke-width="1"/>'
-            f'<rect x="{x + 30}" y="{y - 1}" width="16" height="9" rx="2" fill="{ORANGE_LINE}"/>'
-            + text(x + 23, y - 6, label, size=10.5, fill=ORANGE_LINE, weight="600"))
+def stamp(x, y, label="GIL"):
+    """A rubber stamp: a handle on a base."""
+    return (f'<rect x="{x}" y="{y}" width="46" height="8" rx="3" fill="#cfd6df" stroke="{MUTED}" stroke-width="1"/>'
+            f'<rect x="{x + 16}" y="{y - 14}" width="14" height="14" rx="3" fill="{ORANGE_LINE}"/>'
+            + text(x + 23, y - 20, label, size=10.5, fill=ORANGE_LINE, weight="600"))
 
 
-def kitchen_figure():
+def bank_figure():
     W, H = 760, 380
-    p = [svg_open(W, H, "Threads and processes as cooks and kitchens",
-                  "Left: threading is one kitchen with three cooks sharing one pantry and one knife, the GIL, "
-                  "so only one cook cuts at a time. Right: multiprocessing is two separate kitchens, each with "
-                  "its own cook, pantry and knife; dishes pass between them through a hatch, the Queue.")]
-    # ---- left: one kitchen, shared everything
-    p.append(text(185, 28, "threading: one kitchen, several cooks", size=14, fill=NAVY, weight="600"))
+    p = [svg_open(W, H, "Threads and processes as tellers and bank branches",
+                  "Left: threading is one branch with three tellers sharing one ledger and one stamp, the GIL, "
+                  "so only one teller records a change at a time. Right: multiprocessing is two separate branches, "
+                  "each with its own teller, ledger and stamp; documents pass between them by courier, the Queue.")]
+    # ---- left: one branch, shared everything
+    p.append(text(185, 28, "threading: one branch, several tellers", size=14, fill=NAVY, weight="600"))
     p.append(rect(20, 42, 330, 270, GREY_FILL, GREY_LINE, rx=12))
     p.append(rect(40, 60, 290, 46, GREEN_FILL, GREEN_LINE))
-    p.append(text(185, 80, "one pantry = shared memory", size=12.5, fill=GREEN_LINE, weight="600"))
-    p.append(text(185, 97, "every cook can reach every ingredient", size=11, fill=INK))
+    p.append(text(185, 80, "one ledger = shared memory", size=12.5, fill=GREEN_LINE, weight="600"))
+    p.append(text(185, 97, "every teller can read and change every account", size=11, fill=INK))
     for i, (x, lab) in enumerate(((85, "thread 1"), (185, "thread 2"), (285, "thread 3"))):
         hold = i == 0
-        p.append(cook(x, 190, lab, fill=ORANGE_FILL if hold else BLUE_FILL, line=ORANGE_LINE if hold else NAVY))
-    p.append(knife(100, 150))
-    p.append(text(185, 262, "one knife (the GIL): only the cook holding it", size=11.5, fill=INK))
-    p.append(text(185, 279, "can cut, so CPU work takes turns;", size=11.5, fill=INK))
-    p.append(text(185, 296, "waiting (an oven, a delivery) can overlap", size=11.5, fill=INK))
-    # ---- right: separate kitchens
-    p.append(text(570, 28, "multiprocessing: separate kitchens", size=14, fill=NAVY, weight="600"))
+        p.append(teller(x, 190, lab, fill=ORANGE_FILL if hold else BLUE_FILL, line=ORANGE_LINE if hold else NAVY))
+    p.append(stamp(62, 138))
+    p.append(text(185, 262, "one stamp (the GIL): only the teller holding it", size=11.5, fill=INK))
+    p.append(text(185, 279, "can record a change, so CPU work takes turns;", size=11.5, fill=INK))
+    p.append(text(185, 296, "waiting (for head office) can overlap", size=11.5, fill=INK))
+    # ---- right: separate branches
+    p.append(text(570, 28, "multiprocessing: separate branches", size=14, fill=NAVY, weight="600"))
     for k, x0 in enumerate((395, 590)):
         p.append(rect(x0, 42, 155, 270, GREY_FILL, GREY_LINE, rx=12))
         p.append(rect(x0 + 15, 60, 125, 46, GREEN_FILL, GREEN_LINE))
-        p.append(text(x0 + 77, 80, "own pantry", size=12.5, fill=GREEN_LINE, weight="600"))
+        p.append(text(x0 + 77, 80, "own ledger", size=12.5, fill=GREEN_LINE, weight="600"))
         p.append(text(x0 + 77, 97, "(own memory)", size=11, fill=INK))
-        p.append(cook(x0 + 77, 190, f"process {k + 1}", fill=ORANGE_FILL, line=ORANGE_LINE))
-        p.append(knife(x0 + 54, 150, "own GIL"))
-        p.append(text(x0 + 77, 262, "cuts at the same", size=11.5, fill=INK))
-        p.append(text(x0 + 77, 279, "time as the other", size=11.5, fill=INK))
+        p.append(teller(x0 + 77, 190, f"process {k + 1}", fill=ORANGE_FILL, line=ORANGE_LINE))
+        p.append(stamp(x0 + 54, 138, "own GIL"))
+        p.append(text(x0 + 77, 262, "records changes at", size=11.5, fill=INK))
+        p.append(text(x0 + 77, 279, "the same time as the other", size=11.5, fill=INK))
     p.append(rect(551, 210, 38, 24, "#ffffff", NAVY, rx=3))
     p.append(f'<defs><marker id="b" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" '
              f'orient="auto"><path d="M10 0 L0 5 L10 10 z" fill="{NAVY}"/></marker></defs>')
     p.append(f'<line x1="556" y1="222" x2="584" y2="222" stroke="{NAVY}" stroke-width="1.6" '
-             f'marker-start="url(#b)" marker-end="url(#a)"/>')   # data can travel either way
-    p.append(text(570, 330, "the hatch between kitchens: Queue / Pipe", size=12, fill=NAVY, weight="600"))
-    p.append(text(570, 347, "(data is copied through it: pickled)", size=11.5, fill=INK))
-    p.append(text(W / 2, H - 6, "One chef juggling dishes = concurrency.  Several chefs cooking at once = parallelism.",
+             f'marker-start="url(#b)" marker-end="url(#a)"/>')   # documents can travel either way
+    p.append(text(570, 330, "the courier between branches: Queue / Pipe", size=12, fill=NAVY, weight="600"))
+    p.append(text(570, 347, "(documents are copied through it: pickled)", size=11.5, fill=INK))
+    p.append(text(W / 2, H - 6, "One teller serving several customers = concurrency.  Several tellers serving at once = parallelism.",
                   size=12.5, fill=NAVY))
     p.append("</svg>")
-    (OUT / "kitchen.svg").write_text("".join(p), encoding="utf-8")
+    (OUT / "bank.svg").write_text("".join(p), encoding="utf-8")
 
 
 def lane(y, label, segments, x0=150, scale=60, h=22):
@@ -215,7 +215,7 @@ def apply_figure():
 
 
 if __name__ == "__main__":
-    kitchen_figure()
+    bank_figure()
     gil_figure()
     pool_figure()
     apply_figure()

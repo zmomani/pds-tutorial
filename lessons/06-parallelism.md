@@ -63,11 +63,11 @@ assert pool_size(3, 8) == 3 and pool_size(8, 8) == 8
 
 ## 2 · Concurrency vs parallelism
 
-The slides use a kitchen. **Concurrency** is one chef juggling several dishes: while the soup simmers, she chops the salad. The dishes *overlap in time*, but at any instant she does one thing. **Parallelism** is several chefs, each cooking a dish at the same moment.
+Think of a bank, the classic textbook picture (the supermarket checkout is its twin). **Concurrency** is one teller serving several customers: while one customer waits for head office to approve a transfer, she serves the next. The customers' transactions *overlap in time*, but at any instant she does one thing. **Parallelism** is several tellers at several windows, each serving a customer at the same moment. (The slides draw the same contrast with a kitchen: one chef juggling dishes is concurrency, several chefs cooking at once is parallelism.)
 
-![Threads are cooks in one kitchen who share one pantry and one knife, the GIL, so only the cook holding the knife can cut. Processes are separate kitchens, each with its own cook, pantry and knife, joined by a hatch labelled Queue or Pipe through which data is copied.](figures/kitchen.svg)
+![Threads are tellers in one bank branch who share one ledger and one stamp, the GIL, so only the teller holding the stamp can record a change. Processes are separate branches, each with its own teller, ledger and stamp, joined by a courier labelled Queue or Pipe through which documents are copied.](figures/bank.svg)
 
-<p class="caption">Threads share one kitchen: the same memory, and one knife (the GIL, Section 3). Processes each have their own kitchen, memory and GIL, and pass data through a hatch.</p>
+<p class="caption">Threads share one branch: the same ledger (memory) and one stamp (the GIL, Section 3). Processes each have their own branch, ledger and GIL, and pass data by courier.</p>
 
 | | Concurrency | Parallelism |
 |---|---|---|
@@ -75,9 +75,9 @@ The slides use a kitchen. **Concurrency** is one chef juggling several dishes: w
 | Needs | one core is enough | several cores |
 | Best for | **I/O-bound** work: waiting for disk, network, databases | **CPU-bound** work: maths, ML, transforms |
 | Python module | `threading` | `multiprocessing` |
-| Kitchen | one chef juggling several dishes | several chefs cooking at once |
+| Bank | one teller serving several customers | several tellers at several windows |
 
-A **process** is a running program with its own memory: its own kitchen. A **thread** is a line of execution *inside* a process, and all threads of a process share its memory, like cooks in the same kitchen. Here are two threads from the course's threading notebook. Each spends almost all its time waiting (`sleep`), which is exactly the I/O-bound situation.
+A **process** is a running program with its own memory: its own branch, with its own ledger. A **thread** is a line of execution *inside* a process, and all threads of a process share its memory, like tellers in the same branch working from one ledger. Here are two threads from the course's threading notebook. Each spends almost all its time waiting (`sleep`), which is exactly the I/O-bound situation.
 
 ```python colab
 import threading
@@ -110,7 +110,7 @@ The output interleaves, and the total is about half of the 5 s that one after th
 
 ## 3 · The Global Interpreter Lock (GIL)
 
-The **GIL** is a lock inside the standard Python interpreter that lets only **one thread execute Python bytecode at a time**. In the kitchen, the cooks share one knife. Waiting for a disk or a network does not need the knife, so I/O-bound threads overlap well, but CPU-bound threads just take turns. Processes do not have this problem: each process has its own interpreter and its own GIL, which is how multiprocessing **bypasses** it.
+The **GIL** is a lock inside the standard Python interpreter that lets only **one thread execute Python bytecode at a time**. In the bank, the tellers of one branch share one stamp, and only the teller holding it can record a change in the ledger. Waiting for head office or the card network does not need the stamp, so I/O-bound threads overlap well, but CPU-bound threads just take turns. Processes do not have this problem: each process has its own interpreter and its own GIL, like a branch with its own ledger and stamp, which is how multiprocessing **bypasses** it.
 
 ![Three timelines. Two CPU-bound threads take turns running Python code, never at the same moment, so they take about as long as one after the other. Two I/O-bound threads overlap their waiting, because waiting releases the GIL. Two processes run at the same time on two cores.](figures/gil.svg)
 
@@ -278,7 +278,7 @@ if __name__ == "__main__":
 
 ### 5.2 · Each process has its own memory (slide 15)
 
-A child process gets its **own copy** of the data. Changing a variable in the child does not change the parent's variable: they are separate kitchens.
+A child process gets its **own copy** of the data. Changing a variable in the child does not change the parent's variable: they are separate branches, each with its own ledger.
 
 > **Predict first.** `workers.append_to_list(values, x)` appends `x` to the list and prints it. The child appends 99 to `values`. What does the parent print afterwards?
 
@@ -292,7 +292,7 @@ p.start(); p.join()
 print("in the parent:", values)
 ```
 
-The parent's list is unchanged. To get data **back** from a child, send it through the hatch between the kitchens: a `multiprocessing.Queue` (slide 7). The child calls `queue.put(item)`; the parent calls `queue.get()`, which waits until an item arrives. Here each child runs `workers.square_to_queue(n, queue)`, which puts the pair `(n, n * n)` into the queue.
+The parent's list is unchanged. To get data **back** from a child, send it by courier between the branches: a `multiprocessing.Queue` (slide 7). The child calls `queue.put(item)`; the parent calls `queue.get()`, which waits until an item arrives. Here each child runs `workers.square_to_queue(n, queue)`, which puts the pair `(n, n * n)` into the queue.
 
 ```python colab
 import multiprocessing
