@@ -142,22 +142,30 @@
  {
   "id": "07-json",
   "week": "Week 7",
-  "title": "JSON — Parsing, Nested Data, APIs",
-  "blurb": "Serialise and parse JSON, walk nested structures, flatten API-style records into DataFrames and back.",
+  "title": "Working with JSON Files",
+  "blurb": "JSON syntax and types, the json module (dumps, dump, loads, load), nested data, files and errors, DataFrames to and from JSON (orient, read_json, json_normalize), APIs, validation and a complete CSV-to-JSON workflow. Follows the Week 7 lecture slides.",
   "file": "07-json.md",
   "packages": [
+   "numpy",
    "pandas"
   ],
   "data": [
-   "courses.json",
-   "students.csv"
+   "rama_data.json",
+   "students.json",
+   "students5.csv",
+   "university.json",
+   "users.json"
   ],
   "exercises": [
-   "ex1",
-   "ex2",
-   "ex3",
-   "ex4"
-  ]
+   "j1",
+   "j2",
+   "j3",
+   "j4",
+   "j5",
+   "j6",
+   "j7"
+  ],
+  "notes": true
  },
  {
   "id": "13-sklearn",

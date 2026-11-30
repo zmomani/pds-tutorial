@@ -129,45 +129,76 @@ def override(d, key, value):
 # ---------------------------------------------------------------- 04
 # ---------------------------------------------------------------- 05
 # ---------------------------------------------------------------- 07
-"07-json/ex1": """
+"07-json/j1": """
 import json
-from datetime import date
-def to_json(records):
-    def encode(obj):
-        if isinstance(obj, date): return obj.isoformat()
-        if isinstance(obj, set): return sorted(obj)
-        raise TypeError(type(obj))
-    return json.dumps(records, default=encode)
+
+def is_valid_json(text):
+    try:
+        json.loads(text)
+        return True
+    except json.JSONDecodeError:
+        return False
 """,
-"07-json/ex2": """
-def dig(obj, path, default=None):
-    cur = obj
-    for part in path.split("."):
-        if isinstance(cur, dict):
-            if part not in cur: return default
-            cur = cur[part]
-        elif isinstance(cur, list):
-            if not part.isdigit() or int(part) >= len(cur): return default
-            cur = cur[int(part)]
-        else:
-            return default
-    return cur
+"07-json/j2": """
+import json
+
+def save_movies(movies, path):
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(movies, f, indent=2, ensure_ascii=False)
 """,
-"07-json/ex3": """
+"07-json/j3": """
+import json
+
+def first_friend(json_string):
+    data = json.loads(json_string)
+    friends = data.get("Friends", [])
+    if not friends:
+        return ("N/A", "N/A")
+    return (friends[0]["name"], friends[0]["hobbies"][0])
+""",
+"07-json/j4": """
+import json
+
+def summarise(path):
+    with open(path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+    per_major = {}
+    for s in data:
+        per_major[s["major"]] = per_major.get(s["major"], 0) + 1
+    return {"names": [s["name"] for s in data],
+            "average": round(sum(s["gpa"] for s in data) / len(data), 2),
+            "above": [s["name"] for s in data if s["gpa"] > 3.5],
+            "per_major": per_major,
+            "top": max(data, key=lambda s: s["gpa"])["name"]}
+""",
+"07-json/j5": """
 import pandas as pd
-def courses_table(payload):
-    t = pd.json_normalize(payload["results"], record_path="courses", meta=["id", "name"])
-    return t[["id", "name", "code", "grade"]].sort_values(["id", "code"]).reset_index(drop=True)
+
+def expensive_json(df):
+    return df[df["Price"] > 500].to_json(orient="records", indent=4)
 """,
-"07-json/ex4": """
+"07-json/j6": """
 import json
-def fetch_all(api):
-    page, items = 1, []
-    while page is not None:
-        body = json.loads(api(page))
-        items.extend(body["data"])
-        page = body["next"]
-    return items
+import pandas as pd
+
+def departments_summary(data):
+    df = pd.json_normalize(data["departments"])
+    df["course_count"] = df["courses"].apply(len)
+    return (df[["name", "students", "course_count"]]
+            .sort_values("students", ascending=False).reset_index(drop=True))
+""",
+"07-json/j7": """
+import json
+
+def deans_list(students):
+    rows = []
+    for s in students:
+        points = [c["points"] for c in s["courses"]]
+        gpa = round(sum(points) / len(points), 2)
+        if gpa >= 3.5:
+            rows.append({"name": s["name"], "gpa": gpa})
+    rows.sort(key=lambda r: r["gpa"], reverse=True)
+    return json.dumps(rows, indent=2)
 """,
 # ---------------------------------------------------------------- 13
 "13-sklearn/ex1": """

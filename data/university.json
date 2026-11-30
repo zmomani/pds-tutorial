@@ -1,0 +1,32 @@
+{
+  "university": "Petra",
+  "departments": [
+    {
+      "name": "CS",
+      "students": 120,
+      "courses": [
+        "Programming",
+        "OS",
+        "DB"
+      ]
+    },
+    {
+      "name": "AI",
+      "students": 85,
+      "courses": [
+        "ML",
+        "DL",
+        "NLP"
+      ]
+    },
+    {
+      "name": "DS",
+      "students": 60,
+      "courses": [
+        "Stats",
+        "Mining",
+        "Viz"
+      ]
+    }
+  ]
+}
