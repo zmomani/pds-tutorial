@@ -28,6 +28,7 @@
     run: $("#btn-run"), check: $("#btn-check"), reset: $("#btn-reset"), clear: $("#btn-clear"),
     out: $("#output"), runTime: $("#run-time"), wbTitle: $("#wb-title"),
     status: $("#py-status"), statusText: $("#py-status-text"), splitter: $("#splitter"),
+    hideWb: $("#btn-hide-wb"), showWb: $("#btn-show-wb"),
   };
 
   // ---------------------------------------------------------------- editor
@@ -314,7 +315,7 @@ builtins.input = input
         <button class="btn primary open">Open in editor</button>
         <details><summary>Show starter code</summary><pre><code class="hljs language-python">${hljs.highlight(ex.starter, { language: "python" }).value}</code></pre></details>
       </div>`;
-    wrap.querySelector(".open").addEventListener("click", () => loadIntoEditor({ kind: "exercise", id: ex.id, code: ex.starter }));
+    wrap.querySelector(".open").addEventListener("click", () => { setWorkbench(true); loadIntoEditor({ kind: "exercise", id: ex.id, code: ex.starter }); });
     ex.el = wrap;
     return wrap;
   }
@@ -425,6 +426,16 @@ builtins.input = input
     ).finally(() => setTimeout(() => { b.textContent = "Copy"; b.classList.remove("copied"); }, 1500));
   });
 
+  // ---------------------------------------------------------------- editor panel open / closed
+  const WB_KEY = "pds:workbench";
+  function setWorkbench(open, remember = true) {
+    el.lesson.classList.toggle("wb-closed", !open);
+    el.showWb.classList.toggle("hidden", open);
+    if (remember) { try { localStorage.setItem(WB_KEY, open ? "open" : "closed"); } catch { /* private mode */ } }
+    if (open) editor.refresh();
+  }
+  const workbenchClosed = () => { try { return localStorage.getItem(WB_KEY) === "closed"; } catch { return false; } };
+
   function loadIntoEditor(item) {
     S.current = item;
     editor.setValue(item.code);
@@ -495,13 +506,18 @@ builtins.input = input
 
     // wire "Try it" buttons
     el.content.querySelectorAll(".runnable .try").forEach((b) => {
-      b.addEventListener("click", () => { loadIntoEditor({ kind: "example", code: b.dataset.code }); runEditor(); });
+      b.addEventListener("click", () => { setWorkbench(true); loadIntoEditor({ kind: "example", code: b.dataset.code }); runEditor(); });
     });
 
-    // put the first example in the editor
+    // put the first example in the editor; in a lesson whose code opens in Colab, start with a note instead
     const first = el.content.querySelector(".runnable .try");
-    if (first) loadIntoEditor({ kind: "example", code: first.dataset.code });
-    else editor.setValue("# Write Python here and press Ctrl+Enter\n");
+    if (lesson.colab_setup || !first) {
+      S.current = null; el.wbTitle.textContent = "Editor"; el.check.classList.add("hidden"); clearOut();
+      editor.setValue(lesson.colab_setup
+        ? "# Most examples in this lesson need real threads or processes,\n# so they open in Google Colab (use the Open in Colab button).\n#\n# Examples with a Try it button load here.\n# You can also write your own Python and press Ctrl+Enter.\n"
+        : "# Write Python here and press Ctrl+Enter\n");
+    } else loadIntoEditor({ kind: "example", code: first.dataset.code });
+    setWorkbench(!workbenchClosed(), false);
     editor.refresh();   // the editor was laid out while hidden; re-measure the line-number gutter
 
     el.content.scrollTop = 0;
@@ -522,6 +538,8 @@ builtins.input = input
   el.check.addEventListener("click", checkExercise);
   el.clear.addEventListener("click", clearOut);
   el.reset.addEventListener("click", () => { if (S.current) { editor.setValue(S.current.code); clearOut(); } });
+  el.hideWb.addEventListener("click", () => setWorkbench(false));
+  el.showWb.addEventListener("click", () => setWorkbench(true));
   el.select.addEventListener("change", () => { if (el.select.value) location.hash = "#/lesson/" + el.select.value; });
   el.prev.addEventListener("click", () => { const i = S.manifest.indexOf(S.lesson); if (i > 0) location.hash = "#/lesson/" + S.manifest[i - 1].id; });
   el.next.addEventListener("click", () => { const i = S.manifest.indexOf(S.lesson); if (i < S.manifest.length - 1) location.hash = "#/lesson/" + S.manifest[i + 1].id; });

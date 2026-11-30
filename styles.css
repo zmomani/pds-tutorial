@@ -80,6 +80,12 @@ kbd { font-family: var(--mono); font-size: .8em; background: #eef1f5; border: 1p
 .wb-toolbar { display: flex; align-items: center; gap: .4rem; padding: .5rem .75rem; background: #171d25; border-bottom: 1px solid #263040; }
 .wb-title { font-size: .85rem; color: #9fb0c3; font-family: var(--mono); }
 .spacer { flex: 1; }
+/* editor panel closed: the lesson takes the full width, a tab on the right edge brings the editor back */
+.lesson.wb-closed { grid-template-columns: 1fr; }
+.lesson.wb-closed .splitter, .lesson.wb-closed .workbench { display: none; }
+.lesson.wb-closed .lesson-content { padding-left: max(2rem, calc((100% - 860px) / 2)); padding-right: max(2rem, calc((100% - 860px) / 2)); }
+.wb-tab { position: fixed; right: 0; top: 50%; transform: translateY(-50%); z-index: 20; writing-mode: vertical-rl; padding: .9rem .45rem; border: 0; border-radius: 8px 0 0 8px; background: #171d25; color: #d8dee9; font: 600 .85rem var(--mono); cursor: pointer; box-shadow: -2px 2px 10px rgba(0,0,0,.18); }
+.wb-tab:hover { background: #263040; }
 .editor-wrap { min-height: 0; }
 .editor-wrap .CodeMirror { height: 100%; font-family: var(--mono); font-size: 14px; line-height: 1.5; }
 .output-head { display: flex; justify-content: space-between; padding: .35rem .75rem; font-size: .8rem; color: #9fb0c3; background: #171d25; border-top: 1px solid #263040; border-bottom: 1px solid #263040; font-family: var(--mono); }
@@ -165,6 +171,9 @@ kbd { font-family: var(--mono); font-size: .8em; background: #eef1f5; border: 1p
   .lesson-content { max-height: 60vh; padding: 1rem 1rem 2rem; }
   .splitter { cursor: row-resize; }
   .workbench { height: 70vh; }
+  .lesson.wb-closed { grid-template-rows: 1fr; }
+  .lesson.wb-closed .lesson-content { max-height: none; padding: 1rem 1rem 2rem; }
+  .wb-tab { top: auto; bottom: 1rem; transform: none; writing-mode: horizontal-tb; border-radius: 8px 0 0 8px; padding: .55rem .8rem; }
   .status { display: none; }
 }
 
