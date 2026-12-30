@@ -6,7 +6,7 @@ In Project Stage 2 you collect your own data. Sometimes a site offers a file or 
 
 > **About this lesson.** It follows the Week 9 lecture slides ("Web Scraping & Crawling") section by section; slide numbers give a slide's position in the deck. The examples are the slides' own, pointed at a practice site where the slide uses a real one. Under the code, **Why** gives the reason for a choice and **Side note** qualifies a claim on a slide. A **Look out** appears where the mistake would bite, usually right after the output that shows it.
 >
-> **Running the code.** Most examples talk to a **practice web server** built for this lesson, at `https://shop.test`. The line `practice_server.start()` makes `requests` answer that address inside your browser: nothing goes on the internet, and a slow page is simulated without waiting. Examples marked *live* call a real service; one opens in Google Colab.
+> **Running the code.** Most examples talk to a **practice web server** built for this lesson, at `https://shop.test`. The line `practice_server.start()` makes `requests` answer that address inside your browser: nothing goes on the internet, and a slow page is simulated without waiting. A few examples call a real service and need the internet; two of them open in Google Colab.
 
 ## 1 · Introduction
 
@@ -765,9 +765,9 @@ df = pd.DataFrame(posts)
 print(df[["id", "title"]].head())
 ```
 
-REST Countries returns facts about a country, in nested JSON:
+REST Countries returns facts about a country, in nested JSON. This call may be refused inside a browser lesson, so it opens in Colab:
 
-```python run live
+```python colab live
 import requests
 
 url = "https://restcountries.com/v3.1/name/jordan"
@@ -798,7 +798,7 @@ result = df_users[["id", "name", "email"]].merge(post_counts, left_on="id", righ
 print(result[["name", "email", "post_count"]])
 ```
 
-> **Look out.** A live API is outside your control: it can be slow, change its format, or limit how often you may call it. If one of these three fails for you, read the status code before you suspect your own code.
+> **Look out.** A live API is outside your control: it can be slow, change its format, or limit how often you may call it. If one of these examples fails for you, read the status code before you suspect your own code.
 
 ### 4.4 · Practice (slide 28)
 
