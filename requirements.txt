@@ -6,3 +6,5 @@ nbformat>=5.10
 nbclient>=0.10
 ipykernel>=6.29
 requests>=2.31
+pyquery>=2.0
+beautifulsoup4>=4.12

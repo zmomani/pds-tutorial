@@ -18,9 +18,10 @@ browser* (via [Pyodide](https://pyodide.org)), so students need nothing but a li
 | 05 | 5 | Pandas II — groupby, filtering, merge, concat, dates and Timedelta, categoricals, plotting, IO tools, pivot tables, Stage 1 EDA | 8 |
 | 06 | 6 | Multithreading and Parallelism — threads vs processes, the GIL, `Process` and `Queue`, pools, `concurrent.futures`, `Lock`, parallel CSV loading (examples run in Colab) | 3 + 6 Colab challenges |
 | 07 | 7 | Working with JSON Files — syntax and types, `dumps`/`dump`/`loads`/`load`, nested data, files and errors, `to_json` and `orient`, `read_json`, `json_normalize`, APIs, validation, self-check quiz | 7 |
+| 09 | 9 | Web Scraping and Web Crawling — HTTP, `requests`, robots.txt, JSON, POST, PyQuery, a practice web server, animations | 5 |
 | 13 | 13 | Scikit-learn — preprocessing, pipelines, evaluation | 3 |
 
-Weeks 8–9 (web scraping) and 10–12 (Django) need a real terminal and network access, so they live in the
+Weeks 10–12 (Django) need a real terminal and network access, so they live in the
 [Codespaces repository](https://github.com/zmomani/pds-606315) instead.
 
 **Lesson 06 and Colab.** A browser cannot start threads or processes, so lesson 06's concurrent examples are marked

@@ -168,6 +168,35 @@
   "notes": true
  },
  {
+  "id": "09-web-scraping",
+  "week": "Week 9",
+  "title": "Web Scraping and Web Crawling",
+  "blurb": "HTTP methods and status codes, URLs and robots.txt, requests, JSON and POST, PyQuery and CSS selectors, crawling a practice web server. Follows the Week 9 lecture slides.",
+  "file": "09-web-scraping.md",
+  "packages": [
+   "numpy",
+   "pandas",
+   "requests",
+   "lxml",
+   "cssselect",
+   "beautifulsoup4"
+  ],
+  "wheels": [
+   "vendor/wheels/pyquery-2.1.0-py3-none-any.whl"
+  ],
+  "modules": [
+   "practice/practice_server.py"
+  ],
+  "data": [],
+  "exercises": [
+   "w1",
+   "w2",
+   "w3",
+   "w4",
+   "w5"
+  ]
+ },
+ {
   "id": "13-sklearn",
   "week": "Week 13",
   "title": "Scikit-learn — Preprocessing, Models, Evaluation",

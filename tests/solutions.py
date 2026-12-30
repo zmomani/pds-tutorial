@@ -593,4 +593,44 @@ assert isinstance(r, pd.DataFrame), "return a DataFrame"
 pd.testing.assert_frame_equal(r, expected)          # same rows, same order, index 0..n-1
 print("✓ load_parallel", r.shape)
 """,
+
+# ---------------------------------------------------------------- 09
+"09-web-scraping/w1": """
+import requests, practice_server
+from urllib.robotparser import RobotFileParser
+practice_server.start()
+def allowed(path):
+    rules = RobotFileParser()
+    rules.parse(requests.get("https://shop.test/robots.txt").text.splitlines())
+    return rules.can_fetch("*", "https://shop.test" + path)
+""",
+"09-web-scraping/w2": """
+import requests, practice_server
+practice_server.start()
+def report(paths):
+    return {p: requests.get("https://shop.test" + p).status_code for p in paths}
+""",
+"09-web-scraping/w3": """
+import requests, practice_server
+practice_server.start()
+def dearest():
+    return max(requests.get("https://shop.test/api/books").json(), key=lambda b: b["price"])["title"]
+""",
+"09-web-scraping/w4": """
+import requests, practice_server
+practice_server.start()
+def add_student(name, age):
+    return requests.post("https://shop.test/api/students", json={"name": name, "age": age}).json()["id"]
+""",
+"09-web-scraping/w5": """
+import requests, practice_server
+from pyquery import PyQuery as pq
+practice_server.start()
+def cheap(limit):
+    titles = []
+    for page in (1, 2):
+        doc = pq(requests.get("https://shop.test/books", params={"page": page}).text)
+        titles += [b.find("h2").text() for b in doc(".book").items() if int(b.find(".price").text()) < limit]
+    return titles
+""",
 }

@@ -138,6 +138,9 @@ def run_notebooks() -> int:
             where = f"{rel} (snippet {block['n']}, section \"{block['heading']}\")"
             nb = nbformat.read(path, as_version=4)
             nbformat.validate(nb)
+            if "live" in block["info"].split():   # calls a real website: checked by hand, not in CI
+                print(f"- {rel} (needs the live internet, not executed)")
+                continue
             last = len(nb.cells) - 1
             done, crash = run(nb)
             err = _first_error(done)

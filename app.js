@@ -112,6 +112,17 @@ builtins.input = input
       pkgs.forEach((p) => S.loadedPkgs.add(p));
       if (pkgs.includes("matplotlib")) await py.runPythonAsync("_pds_setup_mpl()");
     }
+    // lesson helpers: extra wheels, and Python modules made importable from the lesson's code
+    for (const w of lesson.wheels || []) {
+      if (!S.loadedPkgs.has(w)) { await py.loadPackage(new URL(w, location.href).href); S.loadedPkgs.add(w); }
+    }
+    for (const m of lesson.modules || []) {
+      if (S.mountedData.has(m)) continue;
+      const r = await fetch(m);
+      if (!r.ok) throw new Error("Could not fetch " + m);
+      py.FS.writeFile(m.split("/").pop(), await r.text());
+      S.mountedData.add(m);
+    }
     const files = (lesson.data || []).filter((f) => !S.mountedData.has(f));
     if (files.length) {
       setStatus("Loading datasets…");
@@ -499,6 +510,7 @@ builtins.input = input
       if (ph) ph.replaceWith(buildChallengeCard(ch));
     });
     if (lesson.notes) annotateCode(el.content);
+    PDSAnim.init(el.content);
     hideTip();
 
     // prev / next footer

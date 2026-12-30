@@ -23,6 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
 from solutions import SOLUTIONS  # noqa: E402
+sys.path.insert(0, str(ROOT / "practice"))  # the web scraping lesson's practice server
 
 os.chdir(ROOT)  # lessons refer to data/… relative to the site root
 

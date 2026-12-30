@@ -198,3 +198,17 @@ kbd { font-family: var(--mono); font-size: .8em; background: #eef1f5; border: 1p
 .challenge-body p { margin: .3rem 0 .6rem; }
 .challenge .reveal { font-size: .82rem; padding: .3rem .7rem; }
 .challenge-answer { margin-top: .6rem; padding-top: .6rem; border-top: 1px dashed #c3d3e8; }
+
+/* step-through animations */
+.anim { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: .8rem; margin: 1rem 0; }
+.an-head { font-weight: 600; color: var(--navy); margin-bottom: .6rem; }
+.an-stage { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .3rem; }
+.an-tree { margin: 0; font-family: var(--mono); font-size: .85rem; line-height: 2; background: none; border: 0; }
+.an-box { display: inline-block; font-family: var(--mono); font-size: .82rem; line-height: 1.4; padding: .2rem .5rem; border: 1px solid #c9d6e6; border-radius: 6px; background: var(--code-bg); transition: background .4s, color .4s, transform .4s; }
+.an-box.on { background: var(--navy); color: #fff; border-color: var(--navy); transform: scale(1.07); }
+.an-arrow { color: var(--muted); }
+.an-caption { min-height: 3.2em; margin: .7rem 0 .5rem; text-align: center; }
+.an-bar { display: flex; gap: .4rem; align-items: center; justify-content: center; }
+.an-bar button { border: 1px solid #c9d6e6; background: #fff; border-radius: 5px; padding: .3rem .7rem; cursor: pointer; }
+.an-count { color: var(--muted); font-size: .8rem; }
+@media (prefers-reduced-motion: reduce) { .an-box { transition: none; } }
