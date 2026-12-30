@@ -171,7 +171,7 @@
   "id": "09-web-scraping",
   "week": "Week 9",
   "title": "Web Scraping and Web Crawling",
-  "blurb": "HTTP methods and status codes, URLs and robots.txt, requests, JSON and POST, PyQuery and CSS selectors, crawling a practice web server. Follows the Week 9 lecture slides.",
+  "blurb": "Scraping vs crawling, HTTP methods and status codes, URLs and robots.txt, the requests library, GET and POST, JSON APIs, PyQuery and CSS selectors, Beautiful Soup and Scrapy, on a practice web server. Follows the Week 9 lecture slides.",
   "file": "09-web-scraping.md",
   "packages": [
    "numpy",
@@ -193,7 +193,8 @@
    "w2",
    "w3",
    "w4",
-   "w5"
+   "w5",
+   "w6"
   ]
  },
  {

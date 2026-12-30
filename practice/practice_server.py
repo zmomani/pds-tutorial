@@ -5,8 +5,13 @@ In the tutorial (or any script):   import practice_server; practice_server.start
 In a terminal (Codespaces or your own computer):   python practice_server.py
     serves the same site at http://localhost:8000 so you can open it in a browser.
 """
+import base64
 import json
+import struct
+import time
+import zlib
 from email.message import Message
+from http.client import responses
 from io import BytesIO
 from types import SimpleNamespace
 from urllib.parse import parse_qs, urlsplit
@@ -28,7 +33,27 @@ BOOKS = [
     (6, "Networks in Practice", 25, "networks"),
 ]
 
+USERS = [
+    (1, "Ahmad Al-Omari", "ahmad@example.com", "Amman"),
+    (2, "Sara Haddad", "sara@example.com", "Irbid"),
+    (3, "Lina Khoury", "lina@example.com", "Amman"),
+    (4, "Omar Nasser", "omar@example.com", "Zarqa"),
+    (5, "Rania Abdelrahman", "rania@example.com", "Aqaba"),
+    (6, "Yousef Saleh", "yousef@example.com", "Salt"),
+]
+
+COPIES = [4, 12, 3, 9, 2, 7]
+
 STATE = {}
+
+
+def _png():
+    """A real 8 x 8 pixel PNG image, built here so the site needs no image file."""
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+    row = b"\x00" + b"\x1f\x3a\x5f" * 8
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 8, 8, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(row * 8)) + chunk(b"IEND", b""))
 
 
 def reset():
@@ -95,11 +120,39 @@ def _route(method, path, query, headers, body):
     if path == "/":
         return _page("Practice Book Shop",
                      '<ul id="menu">\n<li><a href="/books">All books</a></li>\n'
+                     '<li><a href="/stock">Stock report</a></li>\n'
                      '<li><a href="/about">About</a></li>\n'
                      '<li><a href="/private/prices">Staff prices</a></li>\n</ul>')
     if path == "/about":
         return _page("About", '<p class="desc">A shop that exists only for practice.</p>\n'
-                              '<p><a href="/missing">An old link</a></p>')
+                              '<p><a href="/missing">An old link</a></p>\n'
+                              '<div id="links">\n'
+                              '  <a href="https://www.uop.edu.jo" class="uni">UOP</a>\n'
+                              '  <a href="https://www.python.org" class="lang">Python</a>\n'
+                              '</div>')
+    if path == "/stock":
+        rows = "\n".join(f"<tr><td>{b[1]}</td><td>{b[2]}</td><td>{n}</td></tr>" for b, n in zip(BOOKS, COPIES))
+        cats = sorted({b[3] for b in BOOKS})
+        counts = "\n".join(f"<tr><td>{c}</td><td>{sum(b[3] == c for b in BOOKS)}</td></tr>" for c in cats)
+        return _page("Stock report",
+                     '<table class="plain">\n<tr><td>Shop</td><td>Practice Book Shop</td></tr>\n</table>\n'
+                     '<table class="wikitable">\n<tr><th>Title</th><th>Price</th><th>Copies</th></tr>\n'
+                     f'{rows}\n</table>\n'
+                     '<table class="wikitable">\n<tr><th>Category</th><th>Books</th></tr>\n'
+                     f'{counts}\n</table>')
+    if path == "/logo.png":
+        return 200, {"Content-Type": "image/png"}, _png()
+    if path == "/slow":
+        return _text("Finally: this page takes 3 seconds to answer")
+    if path == "/api/users":
+        return _json([{"id": i, "name": n, "email": e, "city": c} for i, n, e, c in USERS])
+    if path == "/api/me":
+        auth = headers.get("authorization", "")
+        if auth == "Basic " + base64.b64encode(b"student:practice").decode():
+            return _json({"user": "student", "auth": "basic"})
+        if auth == "Bearer practice-token":
+            return _json({"user": "student", "auth": "token"})
+        return _json({"error": "authentication required"}, 401, {"WWW-Authenticate": 'Basic realm="practice"'})
     if path == "/books":
         page = int(args["page"]) if args.get("page", "").isdigit() else 1
         word = args.get("q", "").lower()
@@ -177,8 +230,9 @@ def handle(method, url, headers=None, body=None):
     if isinstance(body, bytes):
         body = body.decode("utf-8")
     status, out, text = _route(method, parts.path or "/", parse_qs(parts.query), headers, body)
-    payload = text.encode("utf-8")
+    payload = text if isinstance(text, bytes) else text.encode("utf-8")
     out["Content-Length"] = str(len(payload))
+    out["Server"] = "PracticeServer/1.0"
     return status, out, b"" if method == "HEAD" else payload
 
 
@@ -193,14 +247,22 @@ def start():
     real_send = HTTPAdapter.send
 
     def send(adapter, request, **kwargs):
-        if urlsplit(request.url).hostname != "shop.test":
+        parts = urlsplit(request.url)
+        if parts.hostname == "offline.test":   # a host that cannot be reached
+            raise requests.exceptions.ConnectionError("Failed to resolve 'offline.test'", request=request)
+        if parts.hostname != "shop.test":
             return real_send(adapter, request, **kwargs)
+        limit = kwargs.get("timeout")
+        limit = limit[1] if isinstance(limit, tuple) else limit
+        if parts.path == "/slow" and limit is not None and limit < 3:   # the wait is simulated, not real
+            raise requests.exceptions.ReadTimeout(f"shop.test: read timed out (read timeout={limit})", request=request)
         status, headers, payload = handle(request.method, request.url, request.headers, request.body)
         message = Message()
         for key, value in headers.items():
             message[key] = value
         response = requests.Response()
         response.status_code = status
+        response.reason = responses.get(status, "")
         response.headers.update(headers)
         response.url = request.url
         response.request = request
@@ -210,6 +272,7 @@ def start():
         response.raw = BytesIO(payload)
         response.raw._original_response = SimpleNamespace(msg=message)
         response.raw.release_conn = lambda: None
+        requests.cookies.extract_cookies_to_jar(response.cookies, request, response.raw)
         return response
 
     HTTPAdapter.send = send
@@ -223,6 +286,8 @@ def serve(port=8000):
     class Handler(BaseHTTPRequestHandler):
         def answer(self):
             body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+            if self.path.startswith("/slow"):
+                time.sleep(3)
             status, headers, payload = handle(self.command, self.path, dict(self.headers), body)
             self.send_response(status)
             for key, value in headers.items():
